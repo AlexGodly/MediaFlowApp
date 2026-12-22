@@ -24,11 +24,11 @@ void main() {
         'settings': <String, dynamic>{},
       };
 
-  test('own runtime only when the title has its own unit and runtime', () {
+  test('own runtime: with or without its own unit (website v582)', () {
     expect(ownRuntimeSeconds(own), 1200);
     expect(ownRuntimeSeconds(plain), 0);
     expect(ownRuntimeSeconds(unitOnly), 0);
-    expect(ownRuntimeSeconds({'mf565SecondsPerUnit': 600}), 0, reason: 'a runtime without its own unit is ignored');
+    expect(ownRuntimeSeconds({'mf565SecondsPerUnit': 600}), 600, reason: 'website v582: a runtime alone counts too');
   });
 
   test('quick logging: the draft minutes count the title\'s own runtime', () {

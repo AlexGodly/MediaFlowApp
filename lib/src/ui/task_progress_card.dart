@@ -30,14 +30,42 @@ class TaskProgressCard extends StatefulWidget {
   State<TaskProgressCard> createState() => _TaskProgressCardState();
 }
 
-class _TaskProgressCardState extends State<TaskProgressCard> with TickerProviderStateMixin {
+class _TaskProgressCardState extends State<TaskProgressCard> with TickerProviderStateMixin, WidgetsBindingObserver {
   late final AnimationController _flash = AnimationController(vsync: this, duration: const Duration(milliseconds: 700));
 
   // Seconds since the card appeared. Every layer takes its own period from it
   // (waves 9 s / 13 s, aura 6 s, shimmer 3 s, streaks 2.8 s, dot 2.1 s), so
   // nothing jumps when a loop restarts.
   final _clock = ValueNotifier<double>(0);
-  late final Ticker _ticker = createTicker((d) => _clock.value = d.inMicroseconds / 1e6);
+  // 12.0.0: the loops redraw at most 30 times a second (they are slow, soft
+  // movements; drawing them at the screen's 60–165 Hz cost CPU and GPU for
+  // nothing) and stop while the app is in the background or this page is not
+  // on screen.
+  Duration _lastFrame = Duration.zero;
+  late final Ticker _ticker = createTicker((d) {
+    if (d - _lastFrame < const Duration(milliseconds: 33) && _lastFrame != Duration.zero) return;
+    _lastFrame = d;
+    _clock.value = d.inMicroseconds / 1e6;
+  });
+  bool _appActive = true;
+  ValueListenable<bool>? _page;
+  bool _still = false;
+
+  void _syncTicker() {
+    final run = !_still && _appActive && (_page?.value ?? true);
+    if (run && !_ticker.isActive) {
+      _ticker.start();
+    } else if (!run && _ticker.isActive) {
+      _ticker.stop();
+      _lastFrame = Duration.zero;
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    _appActive = state == AppLifecycleState.resumed;
+    _syncTicker();
+  }
   ValueListenable<double> get _loop => _clock;
   String _previous = '';
 
@@ -50,17 +78,20 @@ class _TaskProgressCardState extends State<TaskProgressCard> with TickerProvider
   void initState() {
     super.initState();
     _previous = _key();
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (still) {
-      if (_ticker.isActive) _ticker.stop();
-    } else if (!_ticker.isActive) {
-      _ticker.start();
+    _still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final page = PageActivity.maybeOf(context);
+    if (!identical(page, _page)) {
+      _page?.removeListener(_syncTicker);
+      _page = page;
+      page?.addListener(_syncTicker);
     }
+    _syncTicker();
   }
 
   String _key() => '${widget.taskKey}/${widget.progress.amount}/${widget.progress.low}/${widget.progress.high}';
@@ -79,6 +110,8 @@ class _TaskProgressCardState extends State<TaskProgressCard> with TickerProvider
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _page?.removeListener(_syncTicker);
     _flash.dispose();
     _ticker.dispose();
     _clock.dispose();

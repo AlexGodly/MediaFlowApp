@@ -26,7 +26,7 @@ import '../state/models.dart';
 import '../util/js.dart';
 import 'discord_settings.dart' show showOnDiscord, stopShowingOnDiscord;
 import 'floating_dock.dart' show recoveryShortcuts;
-import 'log_sheet.dart';
+import 'title_log.dart';
 import 'presence.dart';
 import 'quick_recovery.dart';
 import 'ratings_ui.dart';
@@ -213,16 +213,9 @@ class TitleScreen extends StatelessWidget {
                     ChoiceChip(label: Text(s.$2), selected: t.status == s.$1, onSelected: (_) => _status(context, s.$1)),
                 ]),
                 const SizedBox(height: 16),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-                  icon: const Icon(Icons.add_rounded),
-                  label: Text(t.isCompleted ? 'Log a rewatch / reread' : 'Log progress', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  onPressed: () {
-                    final navigator = Navigator.of(context);
-                    navigator.pop();
-                    showLogSheet(navigator.context, account, libraryId: t.id);
-                  },
-                ),
+                // 12.0.0 (website v582): log right here — Quick or Advanced,
+                // then Log now or Add to Logging.
+                TitleLogCard(key: ValueKey('log-${t.id}'), account: account, title: t, category: cat),
                 const SizedBox(height: 16),
                 _info('Priority', '${jsStr(raw['priority']).isEmpty ? 'Medium' : '${jsStr(raw['priority'])[0].toUpperCase()}${jsStr(raw['priority']).substring(1)}'}'),
                 if (jsNum(raw['startedAt']) > 0) _info('Started', _date(jsNum(raw['startedAt']).toInt())),

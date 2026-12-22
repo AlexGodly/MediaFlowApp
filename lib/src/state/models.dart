@@ -142,7 +142,16 @@ List<LibraryTitle> libraryTitlesFor(Map<String, dynamic>? settings, List<Map<Str
 
 /// Convenience accessors over the whole account state.
 class AccountView {
-  AccountView(this.state) {
+  /// 12.0.0: [sameData] is the view before a change that touched only a
+  /// draft (the Library, History and settings are the same objects): its
+  /// title and log lists are kept instead of being rebuilt on every keystroke
+  /// in Logging, which redid all 31k titles each time on big accounts.
+  AccountView(this.state, {AccountView? sameData}) {
+    if (sameData != null && identical(sameData.state, state)) {
+      _library = sameData._library;
+      _shownNames = sameData._shownNames;
+      _logs = sameData._logs;
+    }
     for (final c in asList(state['categories'])) {
       final m = asMap(c);
       if (m != null) {
@@ -158,13 +167,15 @@ class AccountView {
 
   // Built on first use: a new view is made after every change, and most
   // screens never look at every log.
-  late final List<LibraryTitle> library =
+  List<LibraryTitle>? _library;
+  List<LibraryTitle> get library => _library ??=
       libraryTitlesFor(asMap(state['settings']), [for (final i in asList(state['library'])) if (asMap(i) != null) asMap(i)!]);
 
   /// v565: main title → shown name, for text that stores a title by name
   /// (History, On This Day). A main name shared by titles that show different
   /// names is left as it is (website mf565RebuildNameMap).
-  late final Map<String, String> shownNames = () {
+  Map<String, String>? _shownNames;
+  Map<String, String> get shownNames => _shownNames ??= () {
     final map = <String, String>{}, clash = <String>{};
     for (final t in library) {
       final main = t.mainTitle;
@@ -182,10 +193,11 @@ class AccountView {
 
   /// The name to show for a title stored by its main name.
   String shownName(String main) => shownNames[main.trim()] ?? main;
-  late final List<LogRecord> logs = [
-    for (final s in asList(state['sessions']))
-      if (asMap(s) != null) LogRecord(asMap(s)!),
-  ];
+  List<LogRecord>? _logs;
+  List<LogRecord> get logs => _logs ??= [
+        for (final s in asList(state['sessions']))
+          if (asMap(s) != null) LogRecord(asMap(s)!),
+      ];
   final Map<String, Category> _categories = {};
 
   Category category(String id) => _categories[id] ?? Category.removed(id);

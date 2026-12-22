@@ -648,10 +648,11 @@ class LogDraftEditor {
     return math.max(0, jsRound(jsNum(u['minutes']) * 60));
   }
 
-  /// `v369DefaultSeconds` (v565: a title with its own unit and runtime uses that runtime).
+  /// `v369DefaultSeconds` (v565: a title with its own runtime uses it; website
+  /// v582: with or without its own unit).
   double defaultSeconds(Map<String, dynamic>? i) {
     final own = jsNum(i?['mf565SecondsPerUnit']).floor();
-    if (ownUnit(i).isNotEmpty && own > 0) return own.toDouble();
+    if (own > 0) return own.toDouble();
     final cat = category(jsStr(i?['categoryId']));
     final sec = jsNumFromKey(cat, 'secondsPerUnit');
     if (sec != null) return math.max(0, sec.floorToDouble());

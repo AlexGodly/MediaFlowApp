@@ -1,4 +1,4 @@
-// Drives the real screens: Library → title → "Log progress" → Save, then checks
+// Drives the real screens: Library → title → "Full log form" → Save, then checks
 // the log reached the (fake) cloud row exactly once.
 
 import 'dart:convert';
@@ -55,8 +55,10 @@ void main() {
     await tester.tap(find.text('Test Anime Alpha'));
     await _settle(tester);
 
-    expect(find.text('Log progress'), findsOneWidget);
-    await tester.tap(find.text('Log progress'));
+    // 12.0.0: the title's page logs inline; the full form is one tap away.
+    expect(find.text('Full log form'), findsOneWidget);
+    await tester.ensureVisible(find.text('Full log form'));
+    await tester.tap(find.text('Full log form'));
     await _settle(tester);
 
     // Defaults to "Episode reached" = current progress + 1 (3 → 4).

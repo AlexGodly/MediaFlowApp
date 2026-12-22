@@ -35,6 +35,7 @@ import 'ratings_ui.dart';
 import 'theme.dart';
 import 'offline_covers_ui.dart';
 import 'theme_settings.dart';
+import 'systems_settings.dart';
 import 'widgets.dart';
 
 void _toast(BuildContext context, String text) =>
@@ -407,6 +408,14 @@ class _AccountSettings extends StatelessWidget {
               for (final k in const [('scheduler', 'MediaFlow System'), ('todayBalance', "Today's Balance (legacy)"), ('categoryBalance', 'Category balance (Statistics)'), ('saturation', 'Recent saturation (Statistics)')])
                 _ScopeEditor(account: account, view: view, keyName: k.$1, label: k.$2),
             ]),
+          ),
+          SectionCard(
+            prefKey: 'settings.mf582Systems',
+            initiallyOpen: false,
+            icon: Icons.balance_rounded,
+            title: 'MediaFlow system',
+            subtitle: 'Current, strictly balanced, linked or catch everything up · categories that count as one',
+            child: SystemsEditor(account: account, view: view),
           ),
           SectionCard(
             prefKey: 'settings.categoryClasses',

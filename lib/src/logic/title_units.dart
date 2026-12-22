@@ -48,14 +48,16 @@ double toCategoryAmount(Map<String, dynamic>? item, Map<String, dynamic>? cat, O
 }
 
 /// `mf565TitleSeconds`: one of this title's units in seconds.
+/// Website v582: the title's own runtime counts with or without its own unit.
 int titleSecondsPerUnit(Map<String, dynamic>? item, Map<String, dynamic>? cat) {
   final own = jsNum(item?['mf565SecondsPerUnit']).floor();
-  return ownUnit(item).isNotEmpty && own > 0 ? own : categorySecondsPerUnit(cat);
+  return own > 0 ? own : categorySecondsPerUnit(cat);
 }
 
-/// `mf569OwnSeconds`: the runtime of one of this title's own units in seconds,
-/// or 0 when it has no own unit or no own runtime (the category's applies).
+/// `mf569OwnSeconds`: the runtime of one of this title's units in seconds, or 0
+/// when it has no own runtime (the category's applies). Website v582: with or
+/// without an own unit.
 int ownRuntimeSeconds(Map<String, dynamic>? item) {
   final own = jsNum(item?['mf565SecondsPerUnit']).floor();
-  return ownUnit(item).isNotEmpty && own > 0 ? own : 0;
+  return own > 0 ? own : 0;
 }
