@@ -85,7 +85,17 @@ Object? addToLoggingForm(Map<String, dynamic> state, Map<String, dynamic> item, 
   final repeat = e['isRepeat'] == true;
   final part = isByParts(item) ? ((choice.partId == null ? null : titlePart(item, choice.partId!)) ?? defaultPart(item)) : null;
   if (ed.itemized) {
-    if (part != null && !repeat) ed.setAdvPartUnits(index, jsStr(part['id']), math.max(0, choice.amount));
+    if (part != null && !repeat) {
+      ed.setAdvPartUnits(index, jsStr(part['id']), math.max(0, choice.amount));
+    } else if (part == null) {
+      // Advanced (per unit): the next units, in the chosen season.
+      if (choice.seasonId != null && LogDraftEditor.seasonsOf(item).any((x) => jsStr(x['id']) == choice.seasonId)) {
+        ed.selectSeason(index, choice.seasonId!);
+      }
+      for (var n = 0; n < choice.amount.floor() && n < 2000; n++) {
+        if (ed.addUnit(index) != null) break;
+      }
+    }
   } else if (part != null) {
     final reachedMode = ed.mode == 'progress' && !repeat;
     ed.setPartAt(index, jsStr(part['id']), reachedMode ? jsNum(part['progress']) + choice.amount : choice.amount);

@@ -304,7 +304,8 @@ class AccountController extends ChangeNotifier {
       // Same data for every reader; the screens pick it up with the next change.
       if (!_disposed) syncStatus.value++;
     } else {
-      _view = AccountView(current ?? display);
+      // A draft-only change keeps the built title and log lists (12.0.0).
+      _view = AccountView(current ?? display, sameData: op is DraftOp || op is BatchDraftOp ? _view : null);
       _notify();
     }
     await _save();

@@ -92,4 +92,16 @@ void main() {
     expect(asList(asMap(again['draft'])!['rows']).length, 1);
     expect(LogDraftEditor.startProgress(t.raw), 3);
   });
+
+  test('Add to Logging in Advanced (per unit): the next units of the season', () {
+    final s = account(logging: true);
+    final logging = asMap(asMap(s['resumeStateV285'])!['logging'])!;
+    asMap(logging['logDraft'])!['v369Interface'] = 'itemized';
+    final out = addToLoggingForm(s, item(s, 'seas'), const TitleLogChoice(amount: 2, seasonId: 's2'), now) as Map<String, dynamic>;
+    final e = asMap(asList(asMap(out['logDraft'])!['entries']).single)!;
+    final units = asList(e['v369Units']).map(asMap).toList();
+    expect(units.length, 2);
+    expect([for (final u in units) u!['number']], [4, 5]);
+    expect(units.first!['seasonId'], 's2');
+  });
 }

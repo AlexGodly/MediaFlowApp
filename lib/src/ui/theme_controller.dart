@@ -372,7 +372,10 @@ class CoverBackdrop extends StatelessWidget {
         final bg = MF.background;
         return Stack(fit: StackFit.expand, children: [
           ColoredBox(color: bg),
-          IgnorePointer(
+          // 12.0.0: its own layer, so the blur is not redone whenever something
+          // above it changes; decoded small (it is blurred by 46 px anyway),
+          // which keeps a full-size cover out of memory.
+          RepaintBoundary(child: IgnorePointer(
             child: Opacity(
               opacity: .13,
               child: Transform.scale(
@@ -380,11 +383,12 @@ class CoverBackdrop extends StatelessWidget {
                 child: ImageFiltered(
                   imageFilter: ui.ImageFilter.blur(sigmaX: 46, sigmaY: 46, tileMode: TileMode.decal),
                   child: Image.file(file, fit: BoxFit.cover, alignment: const Alignment(0, -0.52), gaplessPlayback: true,
+                      cacheWidth: 360, filterQuality: FilterQuality.low,
                       errorBuilder: (_, __, ___) => const SizedBox.shrink()),
                 ),
               ),
             ),
-          ),
+          )),
           IgnorePointer(
             child: DecoratedBox(
               decoration: BoxDecoration(
