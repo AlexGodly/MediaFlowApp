@@ -211,7 +211,6 @@ class _TitlePickerState extends State<TitlePicker> {
     setState(() => _picked.contains(t.id) ? _picked.remove(t.id) : _picked.add(t.id));
   }
 
-  @override
   bool get _tools => AppPrefs.instance.get<bool>('pickerToolsOpen', false);
   void _toggleTools() => setState(() => AppPrefs.instance.set('pickerToolsOpen', !_tools));
   int get _activeFilters =>

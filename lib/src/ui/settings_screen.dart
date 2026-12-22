@@ -347,8 +347,20 @@ class _AccountSettings extends StatelessWidget {
                 initiallyOpen: false,
                 icon: sec.$2,
                 title: sec.$1,
-                keywords: [for (final s in sec.$3) '${s.label} ${s.help}'].join(' '),
-                child: Column(children: [for (final s in rows) _row(context, state, s)]),
+                keywords: [
+                  for (final s in sec.$3) '${s.label} ${s.help}',
+                  if (sec.$1 == 'MediaFlow System')
+                    'system strictly balanced linked blend catch everything up categories that count as one group merge',
+                ].join(' '),
+                // 12.0.0: the system switch and categories that count as one
+                // live at the top of this card (one "MediaFlow System" card).
+                child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                  if (sec.$1 == 'MediaFlow System') ...[
+                    SystemsEditor(account: account, view: view),
+                    const Divider(height: 28),
+                  ],
+                  for (final s in rows) _row(context, state, s),
+                ]),
               );
             }),
           SectionCard(
@@ -408,14 +420,6 @@ class _AccountSettings extends StatelessWidget {
               for (final k in const [('scheduler', 'MediaFlow System'), ('todayBalance', "Today's Balance (legacy)"), ('categoryBalance', 'Category balance (Statistics)'), ('saturation', 'Recent saturation (Statistics)')])
                 _ScopeEditor(account: account, view: view, keyName: k.$1, label: k.$2),
             ]),
-          ),
-          SectionCard(
-            prefKey: 'settings.mf582Systems',
-            initiallyOpen: false,
-            icon: Icons.balance_rounded,
-            title: 'MediaFlow system',
-            subtitle: 'Current, strictly balanced, linked or catch everything up · categories that count as one',
-            child: SystemsEditor(account: account, view: view),
           ),
           SectionCard(
             prefKey: 'settings.categoryClasses',
