@@ -190,9 +190,9 @@ class TitleExtras {
 
     final u = unit.trim().length > 40 ? unit.trim().substring(0, 40) : unit.trim();
     set('mf565Unit', u, '');
-    // Website v582: a runtime is kept without an own unit (the title's units
-    // are the category's, with their own length).
-    set('mf565SecondsPerUnit', seconds > 0 ? seconds : 0, 0);
+    // Website v565: the runtime goes with an own unit (v582 adds it back
+    // below when there is none, exactly as the website writes it).
+    set('mf565SecondsPerUnit', u.isNotEmpty && seconds > 0 ? seconds : 0, 0);
     // Keep where each name came from when it is unchanged.
     final old = [for (final x in namesBefore) if (asMap(x) != null) asMap(x)!];
     final next = <Map<String, dynamic>>[];
@@ -215,6 +215,13 @@ class TitleExtras {
     set('mf565NameLanguage', kTitleLanguageCodes.contains(lang) ? lang : '', '');
     set('mf565NameExempt', exempt, false);
     if (changed) item['modifiedAt'] = now > jsNum(item['modifiedAt']) ? now : jsOut(jsNum(item['modifiedAt']));
+    // Website v582 (436-v582-title-runtime.js): a runtime is kept without an
+    // own unit (the title's units are the category's, with their own length).
+    if (u.isEmpty && seconds > 0 && jsNum(item['mf565SecondsPerUnit']).floor() != seconds) {
+      item['mf565SecondsPerUnit'] = seconds;
+      changed = true;
+      item['modifiedAt'] = now > jsNum(item['modifiedAt']) ? now : jsOut(jsNum(item['modifiedAt']));
+    }
     return changed;
   }
 }

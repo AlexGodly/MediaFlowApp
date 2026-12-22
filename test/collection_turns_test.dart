@@ -5,7 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/src/logic/recommend.dart';
 
-Map<String, dynamic> state({List<String> traversed = const []}) => {
+Map<String, dynamic> state({List<String> traversed = const []}) => <String, dynamic>{
       'categories': [
         {'id': 'anime', 'name': 'Anime', 'unit': 'episodes', 'enabled': true},
       ],
@@ -19,10 +19,10 @@ Map<String, dynamic> state({List<String> traversed = const []}) => {
       ],
       'sessions': <dynamic>[],
       'settings': <String, dynamic>{'prioritizePersonalOrder': true},
-      'orderPlan': {
-        'titleIds': <String>[],
-        'collectionAssignments': [
-          {'id': 'a1', 'collectionId': 'col', 'categoryId': 'anime', 'categoryRule': 'match', 'completedRule': 'skip', 'traversedTitleIds': traversed, 'createdAt': 1},
+      'orderPlan': <String, dynamic>{
+        'titleIds': <dynamic>[],
+        'collectionAssignments': <dynamic>[
+          <String, dynamic>{'id': 'a1', 'collectionId': 'col', 'categoryId': 'anime', 'categoryRule': 'match', 'completedRule': 'skip', 'traversedTitleIds': <dynamic>[...traversed], 'createdAt': 1},
         ],
       },
     };

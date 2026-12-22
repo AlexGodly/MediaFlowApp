@@ -8,7 +8,11 @@ import path from 'node:path';
 import vm from 'node:vm';
 
 const site = process.argv[2] || '../MediaFlow';
-const src = fs.readFileSync(path.join(site, 'src/js/components/411-v565-titles.js'), 'utf8');
+// Website v582 (436-v582-title-runtime.js): a runtime saved and used without
+// an own unit. Loaded after v565 when the website has it.
+const v582 = path.join(site, 'src/js/components/436-v582-title-runtime.js');
+const src = fs.readFileSync(path.join(site, 'src/js/components/411-v565-titles.js'), 'utf8') +
+  (fs.existsSync(v582) ? '\n' + fs.readFileSync(v582, 'utf8') : '');
 const util = fs.readFileSync(path.join(site, 'src/js/utils/006-util.js'), 'utf8');
 const ct = util.indexOf('function cleanTitle(');
 const cleanTitleSrc = util.slice(ct, util.indexOf('\n}', ct) + 2);
