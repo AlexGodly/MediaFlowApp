@@ -1984,6 +1984,11 @@ class _LogScreenState extends State<LogScreen> {
     final done = total > 0 && after >= total;
     final noun = _cap(_word(titleUnit(item, cat.raw), 1));
     final bar = repeat ? null : _seasonBar(ed, e, item, cat);
+    // 12.0.0 (website v582): the same bar for the whole title — the only bar
+    // for titles without seasons, an extra "Total" bar under the season's.
+    final totalBar = repeat || total <= 0 || isByParts(item)
+        ? null
+        : _progressBar(bar != null || LogDraftEditor.seasonsOf(item).isNotEmpty ? 'Total · $noun' : noun, before, after, total);
     return Padding(
       padding: const EdgeInsets.only(top: 6, right: 8),
       child: Wrap(crossAxisAlignment: WrapCrossAlignment.center, spacing: 6, runSpacing: 4, children: [
@@ -2002,7 +2007,36 @@ class _LogScreenState extends State<LogScreen> {
             child: Text('Starts at 0 (rewatch / reread)', style: TextStyle(fontSize: 11, color: MF.accent, fontWeight: FontWeight.w700)),
           ),
         if (bar != null) bar,
+        if (totalBar != null) totalBar,
       ]),
+    );
+  }
+
+  /// One progress bar: "Label 12 → 15 / 28 (+3)" over a bar.
+  Widget _progressBar(String label, double from, double to, double total) {
+    if (total > 0 && to > total) to = total;
+    if (to < from) to = from;
+    return SizedBox(
+      width: double.infinity,
+      child: Container(
+        margin: const EdgeInsets.only(top: 4),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
+        decoration: BoxDecoration(color: MF.surface, borderRadius: BorderRadius.circular(10), border: Border.all(color: MF.border)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text(
+            '$label ${_num(from)} → ${_num(to)}${total > 0 ? ' / ${_num(total)}${to >= total ? ' ✓' : ''}' : ''} (+${_num(to - from)})',
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+          ),
+          if (total > 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 5),
+              child: Stack(children: [
+                LinearProgressIndicator(value: (to / total).clamp(0, 1).toDouble(), minHeight: 4, color: MF.accent.withValues(alpha: .45)),
+                LinearProgressIndicator(value: (from / total).clamp(0, 1).toDouble(), minHeight: 4, backgroundColor: Colors.transparent),
+              ]),
+            ),
+        ]),
+      ),
     );
   }
 
