@@ -15,6 +15,9 @@ import '../state/models.dart';
 import '../util/js.dart';
 import 'leveling.dart';
 import 'library_hooks.dart';
+import 'title_units.dart';
+
+part 'recommend_systems.dart';
 
 typedef RandomSource = double Function();
 
@@ -307,8 +310,12 @@ class Recommender {
     return scored.last;
   }
 
+  /// `weightedPick`: v582 systems and categories that count as one, then v480
+  /// category classes.
+  ScoredCategory? weightedPick(List<ScoredCategory> scored) => mf582Pick(scored);
+
   /// `weightedPick` with v480 category classes.
-  ScoredCategory? weightedPick(List<ScoredCategory> scored) {
+  ScoredCategory? _v480Pick(List<ScoredCategory> scored) {
     final prefs = _v480Prefs();
     if (!prefs.enabled || prefs.classes.isEmpty || scored.isEmpty || !scored.every((x) => x.score.isFinite)) {
       return _basePick(scored);
@@ -568,6 +575,7 @@ class Recommender {
       ensureHistory(task);
     }
     annotateOrderSource(task);
+    mf582AdjustTask(task);
     return task;
   }
 
@@ -706,8 +714,10 @@ class Recommender {
         }
         for (final id in ids) {
           final item = _libraryItem(id);
-          if (item == null || _isDropped(item) || traversed.contains(jsStr(item['id']))) continue;
-          if (jsStr(a['categoryRule']) != 'force' && jsStr(item['categoryId']) != jsStr(a['categoryId'])) continue;
+          // Website v582: a traversed title is only passed over once it is
+          // completed — an unfinished one keeps its turn (watch order).
+          if (item == null || _isDropped(item) || (traversed.contains(jsStr(item['id'])) && _isCompleted(item))) continue;
+          if (jsStr(a['categoryRule']) == 'match' && jsStr(item['categoryId']) != jsStr(a['categoryId'])) continue;
           if (jsStr(a['completedRule']) != 'include' && _isCompleted(item)) continue;
           if (seen.add(jsStr(item['id']))) out.add((item: item, sourceType: 'collection', assignmentId: jsStr(a['id'])));
         }

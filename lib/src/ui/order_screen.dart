@@ -511,10 +511,19 @@ class _OrderScreenState extends State<OrderScreen> {
             ),
           );
         } else {
+          // 12.0.0: a filtered list still drags (a title takes the dropped row's place in the Order).
           titles = ListView.builder(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 100),
             itemCount: shown.length + 1,
-            itemBuilder: (context, i) => i == 0 ? header : _row(view, byId[shown[i - 1]]!, posOf[shown[i - 1]] ?? 0, titleIds.length, null),
+            itemBuilder: (context, i) => i == 0
+                ? header
+                : _titleSlot(
+                    id: shown[i - 1],
+                    toPosition: posOf[shown[i - 1]] ?? 0,
+                    label: byId[shown[i - 1]]!.title,
+                    order: _order,
+                    child: _row(view, byId[shown[i - 1]]!, posOf[shown[i - 1]] ?? 0, titleIds.length, null),
+                  ),
           );
         }
         final showTitles = qv['showRegularQueues'] == true || qv['showCollectionQueues'] != true;
@@ -711,9 +720,12 @@ class _OrderScreenState extends State<OrderScreen> {
             }
           }
         } else {
+          // 12.0.0: titles drag within the category without any Collection.
           for (var i = 0; i < ids.length; i++) {
             final id = ids[i], index = i, count = ids.length;
-            rows.add(() => _row(view, byId[id]!, index, count, cid));
+            rows.add(() => _titleSlot(
+                id: id, toPosition: index, categoryId: cid, label: byId[id]!.title, order: _order,
+                child: _row(view, byId[id]!, index, count, cid)));
           }
         }
       }
@@ -776,6 +788,66 @@ class _OrderScreenState extends State<OrderScreen> {
 
 typedef _OrderEdit = Future<void> Function(
     String label, void Function(Map<String, dynamic> plan, Map<String, dynamic> state, int now, String Function() uid) f);
+
+/// A Personal Order title being dragged (12.0.0).
+class _TitleDrag {
+  const _TitleDrag(this.id, this.categoryId);
+  final String id;
+  final String? categoryId;
+}
+
+/// 12.0.0: drag-and-drop for Personal Order titles everywhere (no Collection
+/// needed): drag a title by its handle onto another title; it takes that
+/// title's place (`orderMoveTitle` toPosition, like "Move to position…").
+Widget _titleSlot({
+  required String id,
+  required int toPosition,
+  String? categoryId,
+  required String label,
+  required _OrderEdit order,
+  required Widget child,
+}) {
+  return DragTarget<_TitleDrag>(
+    onWillAcceptWithDetails: (d) => d.data.id != id && d.data.categoryId == categoryId,
+    onAcceptWithDetails: (d) => order('Reorder Personal Order',
+        (plan, s, now, uid) => orderMoveTitle(plan, s, d.data.id, toPosition: toPosition, categoryId: categoryId)),
+    builder: (context, candidates, _) => AnimatedContainer(
+      duration: const Duration(milliseconds: 120),
+      decoration: BoxDecoration(
+        border: Border(top: BorderSide(color: candidates.isEmpty ? Colors.transparent : MF.accent, width: 3)),
+      ),
+      child: Row(children: [
+        Draggable<_TitleDrag>(
+          data: _TitleDrag(id, categoryId),
+          dragAnchorStrategy: pointerDragAnchorStrategy,
+          feedback: Material(
+            color: Colors.transparent,
+            child: Container(
+              constraints: const BoxConstraints(maxWidth: 320),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: MF.raised,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: MF.accent),
+                boxShadow: const [BoxShadow(blurRadius: 12, color: Colors.black38)],
+              ),
+              child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+            ),
+          ),
+          childWhenDragging: Opacity(opacity: .3, child: Icon(Icons.drag_indicator_rounded, color: MF.textDim)),
+          child: MouseRegion(
+            cursor: SystemMouseCursors.grab,
+            child: Tooltip(
+              message: 'Drag to move',
+              child: Padding(padding: const EdgeInsets.only(right: 4), child: Icon(Icons.drag_indicator_rounded, color: MF.textDim)),
+            ),
+          ),
+        ),
+        Expanded(child: child),
+      ]),
+    ),
+  );
+}
 
 /// A row being dragged inside one category's queue (10.0.0).
 class _QueueDrag {

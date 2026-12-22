@@ -1419,9 +1419,34 @@ class _LogScreenState extends State<LogScreen> {
       );
 
   void _toggleFlag(Map<String, dynamic> e, String key) {
-    e[key] = !(e[key] == true);
+    final collapsing = key == 'v379QuickCollapsed' || key == 'v369Collapsed';
+    final now = collapsing ? _isCollapsed(e, key) : e[key] == true;
+    e[key] = !now;
     setState(() {});
     _saveDraft(xp: false);
+    if (collapsing) _rememberCollapsed(e, !now);
+  }
+
+  // ---- website v582: Logging remembers which titles were collapsed -------------------
+  Map<String, dynamic> get _collapsedMap => asMap(asMap(account.view?.state['settings'])?['mf582CollapsedLogs']) ?? const {};
+
+  /// The entry's own flag while it has one; else what was remembered for its title.
+  bool _isCollapsed(Map<String, dynamic> e, String key) {
+    final own = e[key];
+    if (own is bool) return own;
+    return _collapsedMap[jsStr(e['libraryId'])] == true;
+  }
+
+  void _rememberCollapsed(Map<String, dynamic> e, bool collapsed) {
+    final id = jsStr(e['libraryId']);
+    if (id.isEmpty || (_collapsedMap[id] == true) == collapsed) return;
+    final map = Map<String, dynamic>.from(_collapsedMap);
+    if (collapsed) {
+      map[id] = true;
+    } else {
+      map.remove(id);
+    }
+    account.setSetting(['mf582CollapsedLogs'], map, xp: false);
   }
 
   Widget _summary(AccountView view, LogDraftEditor ed, String unit) {
@@ -1732,7 +1757,7 @@ class _LogScreenState extends State<LogScreen> {
     final item = ed.item(e['libraryId']);
     final cat = item != null ? view.category(jsStr(item['categoryId'])) : view.category(jsStr(_task!['categoryId']));
     final qty = jsNum(e['qty']);
-    final collapsed = e['v379QuickCollapsed'] == true;
+    final collapsed = _isCollapsed(e, 'v379QuickCollapsed');
     final progressMode = ed.mode == 'progress';
     // 8.0.1: the name the title-language settings choose (English, Romanised…).
     final title = view.shownName(cleanTitle(e['title']));
@@ -2034,7 +2059,7 @@ class _LogScreenState extends State<LogScreen> {
     final seasons = LogDraftEditor.seasonsOf(item);
     final selected = item == null ? null : ed.selectedSeason(e, item);
     final noun = _cap(_word(titleUnit(item, cat.raw), 1));
-    final collapsed = e['v369Collapsed'] == true;
+    final collapsed = _isCollapsed(e, 'v369Collapsed');
     final showAll = e['v369ShowAll'] == true;
     // 8.0.1: the name the title-language settings choose (English, Romanised…).
     final title = view.shownName(cleanTitle(e['title']));
