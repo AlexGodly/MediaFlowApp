@@ -211,6 +211,11 @@ class _TitlePickerState extends State<TitlePicker> {
     setState(() => _picked.contains(t.id) ? _picked.remove(t.id) : _picked.add(t.id));
   }
 
+  bool get _tools => AppPrefs.instance.get<bool>('pickerToolsOpen', false);
+  void _toggleTools() => setState(() => AppPrefs.instance.set('pickerToolsOpen', !_tools));
+  int get _activeFilters =>
+      (_cats.isEmpty ? 0 : 1) + (_status == 'all' ? 0 : 1) + (_priority == 'all' ? 0 : 1) + (_onlyPicked ? 1 : 0) + (_showAdded ? 1 : 0);
+
   @override
   Widget build(BuildContext context) {
     final view = widget.view;
@@ -243,14 +248,20 @@ class _TitlePickerState extends State<TitlePicker> {
           ]),
         ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-          child: TextField(
-            controller: _search,
-            onChanged: _onSearch,
-            decoration: InputDecoration(
-                isDense: true, hintText: 'Search ${fmtNumber(_index.length)} titles', prefixIcon: const Icon(Icons.search_rounded)),
-          ),
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 6),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
+                controller: _search,
+                onChanged: _onSearch,
+                decoration: InputDecoration(
+                    isDense: true, hintText: 'Search ${fmtNumber(_index.length)} titles', prefixIcon: const Icon(Icons.search_rounded)),
+              ),
+            ),
+            PickerToolsButton(open: _tools, active: _activeFilters, onPressed: _toggleTools),
+          ]),
         ),
+        if (_tools)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -301,6 +312,7 @@ class _TitlePickerState extends State<TitlePicker> {
                 style: TextStyle(color: MF.textDim, fontSize: 12),
               ),
             ),
+            if (_tools)
             for (final v in _views)
               IconButton(
                 tooltip: v.$2,
@@ -311,7 +323,7 @@ class _TitlePickerState extends State<TitlePicker> {
               ),
           ]),
         ),
-        if (!widget.single)
+        if (!widget.single && _tools)
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Wrap(spacing: 0, crossAxisAlignment: WrapCrossAlignment.center, children: [

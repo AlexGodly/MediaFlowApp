@@ -8,6 +8,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../logic/choice_layout.dart' show filterCategories, setCategories;
+import '../data/app_prefs.dart';
 import '../logic/collections_logic.dart';
 import '../state/models.dart';
 import '../util/js.dart';
@@ -145,6 +146,10 @@ class _CollectionPickerState extends State<_CollectionPicker> {
     setState(() => _picked.contains(id) ? _picked.remove(id) : _picked.add(id));
   }
 
+  bool get _tools => AppPrefs.instance.get<bool>('pickerToolsOpen', false);
+  void _toggleTools() => setState(() => AppPrefs.instance.set('pickerToolsOpen', !_tools));
+  int get _activeFilters => (_cats.isEmpty ? 0 : 1) + (_queued == 'any' ? 0 : 1);
+
   @override
   Widget build(BuildContext context) {
     final view = widget.view;
@@ -191,8 +196,10 @@ class _CollectionPickerState extends State<_CollectionPicker> {
             ]),
           ),
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
-          child: TextField(
+          padding: const EdgeInsets.fromLTRB(16, 8, 8, 6),
+          child: Row(children: [
+            Expanded(
+              child: TextField(
             controller: _search,
             onChanged: (t) {
               _timer?.cancel();
@@ -202,8 +209,12 @@ class _CollectionPickerState extends State<_CollectionPicker> {
             },
             decoration: const InputDecoration(
                 isDense: true, hintText: 'Search Collections and the titles in them', prefixIcon: Icon(Icons.search_rounded)),
-          ),
+              ),
+            ),
+            PickerToolsButton(open: _tools, active: _activeFilters, onPressed: _toggleTools),
+          ]),
         ),
+        if (_tools)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Wrap(spacing: 8, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
@@ -238,6 +249,7 @@ class _CollectionPickerState extends State<_CollectionPicker> {
               child: Text('${fmtNumber(rows.length)} collection${rows.length == 1 ? '' : 's'}${pages > 1 ? ' · Page ${_page + 1}/$pages' : ''}',
                   style: TextStyle(color: MF.textDim, fontSize: 12)),
             ),
+            if (_tools)
             for (final v in const [('list', 'List', Icons.view_list_rounded), ('cards', 'Cards', Icons.view_agenda_rounded), ('covers', 'Covers', Icons.grid_view_rounded)])
               IconButton(
                 tooltip: v.$2,
@@ -248,6 +260,7 @@ class _CollectionPickerState extends State<_CollectionPicker> {
               ),
           ]),
         ),
+        if (_tools)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Wrap(children: [

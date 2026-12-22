@@ -37,3 +37,5 @@ Name: "{autodesktop}\MediaFlow"; Filename: "{app}\MediaFlow.exe"; Tasks: desktop
 
 [Run]
 Filename: "{app}\MediaFlow.exe"; Description: "Open MediaFlow"; Flags: nowait postinstall skipifsilent
+; 12.1.0: after an in-app update (a silent install) MediaFlow opens again.
+Filename: "{app}\MediaFlow.exe"; Flags: nowait; Check: WizardSilent

@@ -66,8 +66,28 @@ BACKGROUND_SERVICE = """
 """
 
 
+OTA_PROVIDER = """
+        <!-- 12.1.0: in-app update (ota_update): download the APK, open the installer. -->
+        <provider
+            android:name="sk.fourq.otaupdate.OtaUpdateFileProvider"
+            android:authorities="${applicationId}.ota_update_provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/ota_filepaths" />
+        </provider>
+        <receiver android:name="sk.fourq.otaupdate.InstallResultReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="${applicationId}.ACTION_INSTALL_COMPLETE"/>
+            </intent-filter>
+        </receiver>
+"""
+
+
 def android_manifest(text):
-    for perm in ("INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC"):
+    for perm in ("INTERNET", "POST_NOTIFICATIONS", "RECEIVE_BOOT_COMPLETED", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_DATA_SYNC",
+                 "REQUEST_INSTALL_PACKAGES"):
         if f"android.permission.{perm}" not in text:
             text = re.sub(r"(<manifest[^>]*>)", rf'\1\n    <uses-permission android:name="android.permission.{perm}"/>', text, count=1)
     # The daily streak reminder (flutter_local_notifications) needs its receivers.
@@ -79,6 +99,10 @@ def android_manifest(text):
         text, n = re.subn(r"(<application[^>]*>)", lambda m: m.group(1) + BACKGROUND_SERVICE, text, count=1)
         if n != 1:
             sys.exit("AndroidManifest.xml has no <application> element")
+    if "OtaUpdateFileProvider" not in text:
+        text, n = re.subn(r"(<application[^>]*>)", lambda m: m.group(1) + OTA_PROVIDER, text, count=1)
+        if n != 1:
+            sys.exit("AndroidManifest.xml has no <application> element for the update provider")
     text, n = re.subn(r'android:label="[^"]*"', f'android:label="{NAME}"', text, count=1)
     if n != 1:
         sys.exit("AndroidManifest.xml has no android:label to set")

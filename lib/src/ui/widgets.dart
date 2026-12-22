@@ -716,3 +716,29 @@ String externalRatingsLine(Map<String, dynamic> item, {int max = 3}) {
   if (rows.isEmpty) return '';
   return rows.take(max).map((r) => '${r.$1} ${r.$2.split(' / ').first}').join(' · ');
 }
+
+
+/// 12.0.1: the "Tools" button beside a picker's search box. The filters,
+/// sorting and selection tools sit behind it (closed by default, remembered
+/// on this device) so the list gets most of the screen.
+class PickerToolsButton extends StatelessWidget {
+  const PickerToolsButton({super.key, required this.open, required this.active, required this.onPressed});
+  final bool open;
+
+  /// How many filters differ from their default (shown as a badge).
+  final int active;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Badge(
+        isLabelVisible: active > 0 && !open,
+        label: Text('$active'),
+        child: IconButton(
+          tooltip: open ? 'Hide tools' : 'Filters, sorting and selection',
+          isSelected: open,
+          color: open ? MF.accent : null,
+          icon: const Icon(Icons.tune_rounded),
+          onPressed: onPressed,
+        ),
+      );
+}

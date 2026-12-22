@@ -464,7 +464,7 @@ class AppNotifications with WidgetsBindingObserver {
     if (_periodicBusy) return;
     _periodicBusy = true;
     try {
-      await _checkUpdate();
+      // New versions: the Updater checks and notifies (12.1.0).
       await _checkReleases();
     } catch (_) {
     } finally {
@@ -490,19 +490,6 @@ class AppNotifications with WidgetsBindingObserver {
     } finally {
       client.close();
     }
-  }
-
-  Future<void> _checkUpdate() async {
-    if (!isOn('update')) return;
-    final now = DateTime.now().millisecondsSinceEpoch;
-    if (now - _prefs.get<int>('notif.update.checked', 0) < 12 * 3600000) return;
-    await _prefs.set('notif.update.checked', now);
-    final j = asMap(await _json(Uri.parse('https://api.github.com/repos/AlexGodly/MediaFlowApp/releases/latest')));
-    final tag = jsStr(j?['tag_name']);
-    if (tag.isEmpty || !isNewerVersion(tag, kAppVersionLabel) || _prefs.get<String>('notif.update.tag', '') == tag) return;
-    await _prefs.set('notif.update.tag', tag);
-    await _prefs.set('updateUrl', jsStr(j?['html_url']));
-    await show('update', 'MediaFlow update available', '${jsStr(j?['name']).isEmpty ? tag : jsStr(j?['name'])} is out. Open Settings to get it.');
   }
 
   /// Episodes from AniList's airing schedule (anime with an AniList or MAL
