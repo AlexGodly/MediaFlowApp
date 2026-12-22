@@ -34,6 +34,7 @@ class _TitleLogCardState extends State<TitleLogCard> {
   String? _seasonId;
   String? _partId;
   final _reached = TextEditingController();
+  final _amountCtl = TextEditingController(text: '1');
   final _minutes = TextEditingController();
   final _note = TextEditingController();
   DateTime? _date;
@@ -49,8 +50,15 @@ class _TitleLogCardState extends State<TitleLogCard> {
     _partId = jsStr(defaultPart(_raw)?['id']).isEmpty ? null : jsStr(defaultPart(_raw)?['id']);
   }
 
+  /// Sets the amount from − / + / quick add and shows it in the box.
+  void _setAmount(double v) => setState(() {
+        _amount = v;
+        _amountCtl.text = fmtNumber(v);
+      });
+
   @override
   void dispose() {
+    _amountCtl.dispose();
     _reached.dispose();
     _minutes.dispose();
     _note.dispose();
@@ -85,6 +93,7 @@ class _TitleLogCardState extends State<TitleLogCard> {
           ' · +${fmtNumber(out.xp)} XP${out.completed.isNotEmpty ? ' · Completed!' : ''}');
       setState(() {
         _amount = 1;
+        _amountCtl.text = '1';
         _reached.clear();
         _minutes.clear();
         _note.clear();
@@ -213,20 +222,24 @@ class _TitleLogCardState extends State<TitleLogCard> {
             onChanged: (_) => setState(() {}),
           )
         else
-          Row(children: [
-            IconButton.filledTonal(
-              tooltip: 'Less',
-              onPressed: _amount > 1 ? () => setState(() => _amount -= 1) : null,
-              icon: const Icon(Icons.remove_rounded),
-            ),
-            Expanded(
-              child: Text('${fmtNumber(_amount)} ${unitLabel(unit, _amount)}',
-                  textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-            ),
-            IconButton.filledTonal(tooltip: 'More', onPressed: () => setState(() => _amount += 1), icon: const Icon(Icons.add_rounded)),
-            const SizedBox(width: 6),
-            AmountAdder(sumKey: 'title-log-${widget.title.id}', current: _amount, onTotal: (v) => setState(() => _amount = v < 0 ? 0 : v)),
-          ]),
+          _AmountStepper(
+            amount: _amount,
+            unit: unitLabel(unit, _amount),
+            controller: _amountCtl,
+            onChanged: (v) => setState(() => _amount = v),
+            onStep: (d) => _setAmount(_amount + d < 0 ? 0 : _amount + d),
+          ),
+        if (!(_advanced && _reachedMode && !isByParts(raw)))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Row(children: [
+              Text('Quick add', style: TextStyle(color: MF.textDim, fontSize: 12, fontWeight: FontWeight.w600)),
+              const SizedBox(width: 10),
+              Flexible(
+                child: AmountAdder(sumKey: 'title-log-${widget.title.id}', current: _amount, onTotal: (v) => _setAmount(v < 0 ? 0 : v)),
+              ),
+            ]),
+          ),
         if (!repeat && part == null && season != null && entry.reached != null)
           _bar(jsStr(season['name']).isEmpty ? 'Season' : jsStr(season['name']), jsNum(season['progress']),
               jsNum(season['progress']) + (entry.reached! - p.start).clamp(0, double.infinity), jsNum(season['total'])),
@@ -290,6 +303,62 @@ class _TitleLogCardState extends State<TitleLogCard> {
             ),
           ),
         ]),
+      ]),
+    );
+  }
+}
+
+
+/// 12.2.0: the amount on a title's page — − and + on the sides and the number
+/// in the middle (type any amount; long numbers shrink to fit) with the unit
+/// under it, whatever the unit's name.
+class _AmountStepper extends StatelessWidget {
+  const _AmountStepper({required this.amount, required this.unit, required this.controller, required this.onChanged, required this.onStep});
+  final double amount;
+  final String unit;
+  final TextEditingController controller;
+  final ValueChanged<double> onChanged;
+  final ValueChanged<double> onStep;
+
+  @override
+  Widget build(BuildContext context) {
+    final digits = controller.text.length;
+    final size = digits <= 4 ? 28.0 : digits <= 6 ? 24.0 : digits <= 9 ? 19.0 : 16.0;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+      decoration: BoxDecoration(color: MF.surface, borderRadius: BorderRadius.circular(18), border: Border.all(color: MF.border)),
+      child: Row(children: [
+        IconButton.filledTonal(
+          tooltip: 'Less',
+          onPressed: amount > 0 ? () => onStep(-1) : null,
+          icon: const Icon(Icons.remove_rounded),
+        ),
+        Expanded(
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: controller,
+              textAlign: TextAlign.center,
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              maxLength: 12,
+              style: TextStyle(fontSize: size, fontWeight: FontWeight.w900, height: 1.1, fontFeatures: const [FontFeature.tabularFigures()]),
+              decoration: const InputDecoration(
+                isDense: true,
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                counterText: '',
+                contentPadding: EdgeInsets.zero,
+              ),
+              onChanged: (t) {
+                final v = double.tryParse(t.trim().replaceAll(',', '.'));
+                onChanged(v == null || v < 0 ? 0 : v);
+              },
+            ),
+            Text(unit, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(color: MF.textDim, fontSize: 12, fontWeight: FontWeight.w600)),
+          ]),
+        ),
+        IconButton.filledTonal(tooltip: 'More', onPressed: () => onStep(1), icon: const Icon(Icons.add_rounded)),
       ]),
     );
   }

@@ -15,3 +15,6 @@ It shows in the task's reasons and on the task progress card ("GOAL 3–5 · CAT
 
 ## A live system bar while you log
 The task progress card in Logging shows how far the system has to go, for example "Catching up Films · 34 h left". The bar moves as you add titles, before you save: "(−3 h in this log)".
+
+## A clearer amount on a title's page
+The amount in a title's Log panel has its own space: − and + on the sides, and the number large in the middle with the unit under it. Any unit name fits ("episodes", "chapters", "sessions", …) and is never split across lines. You can tap the number to type any amount; long numbers shrink to fit. The quick adder now has its own line underneath.
