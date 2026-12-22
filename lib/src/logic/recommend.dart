@@ -576,6 +576,7 @@ class Recommender {
     }
     annotateOrderSource(task);
     mf582AdjustTask(task);
+    mf583AnnotateTask(task);
     return task;
   }
 

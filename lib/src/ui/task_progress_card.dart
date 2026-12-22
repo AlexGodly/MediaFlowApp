@@ -240,10 +240,18 @@ class _TaskProgressCardState extends State<TaskProgressCard> with TickerProvider
               _Pulse(color: tint, loop: _loop),
               const SizedBox(width: 8),
               Expanded(child: Text(p.status, style: TextStyle(color: tint, fontWeight: FontWeight.w800, fontSize: 13))),
-              Text('GOAL ${p.low}${p.high == p.low ? '' : '–${p.high}'}',
-                  style: TextStyle(color: MF.textDim, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6)),
+              Flexible(
+                child: Text(
+                    'GOAL ${p.low}${p.high == p.low ? '' : '–${p.high}'}'
+                    '${p.system != null && p.system!.units > 0 ? ' · ${p.system!.tag} ${p.system!.units}' : ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: MF.textDim, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6)),
+              ),
             ]),
           ),
+          // Website v583: the MediaFlow system's bar, moving as titles are added.
+          if (p.system != null) _SystemBar(s: p.system!, tint: tint),
         ]),
       ),
     ]);
@@ -542,4 +550,44 @@ class _AmbientPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_AmbientPainter old) => old.t != t || old.tint != tint || old.panel != panel;
+}
+
+
+/// Website v583 `.mf583-sys`: "Catching up Shows · 12 h 30 min left".
+class _SystemBar extends StatelessWidget {
+  const _SystemBar({required this.s, required this.tint});
+  final SystemProgress s;
+  final Color tint;
+
+  static String _h(double min) {
+    final t = min.round(), h = t ~/ 60, m = t % 60;
+    return h > 0 ? '$h h${m > 0 ? ' $m min' : ''}' : '$m min';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = s.minutes < 1
+        ? '${s.name} is even ✓'
+        : s.left < 1
+            ? '${s.name}: caught up with this log ✓'
+            : '${s.verb} ${s.name} · ${_h(s.left)} left${s.draftMinutes >= 1 ? ' (−${_h(s.draftMinutes)} in this log)' : ''}';
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, right: 10),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: MF.textDim, fontSize: 12, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(99),
+          child: SizedBox(
+            height: 5,
+            child: Stack(fit: StackFit.expand, children: [
+              ColoredBox(color: MF.border),
+              FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: s.pct, child: ColoredBox(color: tint.withValues(alpha: .45))),
+              FractionallySizedBox(alignment: Alignment.centerLeft, widthFactor: s.basePct, child: ColoredBox(color: tint)),
+            ]),
+          ),
+        ),
+      ]),
+    );
+  }
 }

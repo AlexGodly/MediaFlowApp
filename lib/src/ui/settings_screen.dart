@@ -100,7 +100,7 @@ final _sections = <(String, IconData, List<_S>)>[
       // Progress Widgets
       _S(['v405ShowFloatingTaskProgress'], 'Show Floating Task Progress', kind: 'bool', def: true),
       _S(['mf565TaskFinish'], 'Task progress finishes at', kind: 'choice', def: 'minimum',
-          help: 'Where the card reaches 100% for a goal like 9–13.', choices: [('minimum', 'Minimum (9 of 9–13)'), ('maximum', 'Maximum (13 of 9–13)')]),
+          help: 'Where the card reaches 100% for a goal like 9–13.', choices: [('minimum', 'Minimum (9 of 9–13)'), ('maximum', 'Maximum (13 of 9–13)'), ('system', 'MediaFlow system (to catch up / even out)')]),
       _S(['mf565TaskOver'], 'When you go over the maximum', kind: 'choice', def: 'count',
           choices: [('count', 'Count past 100%'), ('warning', 'Warning colour'), ('status', 'Status only')]),
       // Background Processes (the position itself stays on each device)

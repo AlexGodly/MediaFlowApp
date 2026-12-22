@@ -18,7 +18,12 @@ class TaskProgress {
     this.unit = '',
     this.warn = false,
     this.finish = 'minimum',
+    this.system,
   });
+
+  /// Website v583: the MediaFlow system's goal and its live bar (null with
+  /// the current system).
+  final SystemProgress? system;
   final String categoryName;
 
   /// The task's unit (episodes, chapters, …) for "3 / 5 episodes".
@@ -35,7 +40,7 @@ class TaskProgress {
   /// Past the goal's maximum and the setting shows it (warning colour).
   final bool warn;
 
-  /// 'minimum' (default) or 'maximum'.
+  /// 'minimum' (default), 'maximum' or 'system' (website v583).
   final String finish;
 
   bool get reached => amount >= low && amount <= high;
@@ -44,6 +49,23 @@ class TaskProgress {
   /// Where the goal's minimum sits on the bar (0–1): only when the bar
   /// finishes at the maximum and the goal is a range.
   double? get marker => finish != 'maximum' || low == high ? null : low / high;
+}
+
+/// Website v583: the MediaFlow system's bar ("Catching up Shows · 12 h left"),
+/// moving with the minutes in the open log.
+class SystemProgress {
+  const SystemProgress({required this.catchup, required this.name, required this.units, required this.have, required this.target, required this.minutes, this.draftMinutes = 0});
+  final bool catchup;
+  final String name;
+
+  /// The goal in the task's unit (the third tier, next to minimum and maximum).
+  final int units;
+  final double have, target, minutes, draftMinutes;
+  double get left => math.max(0, minutes - draftMinutes);
+  double get pct => target > 0 ? math.min(1.0, (have + draftMinutes) / target) : 1.0;
+  double get basePct => target > 0 ? math.min(1.0, have / target) : 1.0;
+  String get tag => catchup ? 'CATCH UP' : 'EVEN OUT';
+  String get verb => catchup ? 'Catching up' : 'Evening out';
 }
 
 /// Null when the card is hidden: no open log for the current task, or no added
@@ -58,6 +80,7 @@ TaskProgress? taskProgress({
   String finish = 'minimum',
   String over = 'count',
   Map<String, dynamic>? category,
+  SystemProgress? system,
 }) {
   final categoryId = jsStr(task['categoryId']);
   final itemized = logDraft['v369Interface'] == 'itemized';
@@ -83,9 +106,12 @@ TaskProgress? taskProgress({
   final low = math.max(1, jsRound(safe(lowRaw)).toInt());
   final highRaw = task['high'] ?? task['targetMid'] ?? low;
   final high = math.max(low, jsRound(safe(highRaw)).toInt());
-  final finishAt = finish == 'maximum' ? 'maximum' : 'minimum';
+  final useSystem = finish == 'system' && system != null && system.units > 0;
+  final finishAt = useSystem ? 'system' : (finish == 'maximum' ? 'maximum' : 'minimum');
   final overMode = over == 'warning' || over == 'status' ? over : 'count';
-  final double denominator = finishAt == 'minimum'
+  final double denominator = useSystem
+      ? system.units.toDouble()
+      : finishAt == 'minimum'
       ? low.toDouble()
       : high == low
           ? low.toDouble()
@@ -115,12 +141,13 @@ TaskProgress? taskProgress({
     denominator: denominator,
     status: status,
     pct: () {
-      final end = finishAt == 'maximum' ? high : low;
+      final end = useSystem ? system.units : (finishAt == 'maximum' ? high : low);
       final raw = end > 0 ? amount / end * 100 : 0.0;
       return math.max(0, overMode == 'count' ? raw : math.min(100, raw)).toDouble();
     }(),
     warn: overMode != 'status' && amount > high,
     finish: finishAt,
     unit: unit,
+    system: system,
   );
 }

@@ -5,6 +5,8 @@ import 'dart:math' as math;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mediaflow/src/logic/recommend.dart';
+import 'package:mediaflow/src/logic/task_progress.dart';
+import 'package:mediaflow/src/util/js.dart';
 
 const now = 1800000000000;
 
@@ -111,5 +113,53 @@ void main() {
     final r = Recommender(state(settings, sessions), now: now);
     expect(r.mf582CatchupGap('d'), 2040);
     expect(r.mf582Standings().first.name, 'Anime');
+  });
+
+  test('v583: the system goal — to catch up, to even out, none for current', () {
+    final sessions = [log('a', 2640, 40), log('b', 1800, 50), log('d', 600, 60)];
+    // Without Books (c) in History it still counts as 0 min: use three categories.
+    Map<String, dynamic> st(Map<String, dynamic> settings) {
+      final s = state(settings, sessions);
+      (s['categories'] as List).removeWhere((c) => (c as Map)['id'] == 'c');
+      return s;
+    }
+
+    final r = Recommender(st({'mf582System': 'catchup'}), now: now);
+    final film = r.mf583Goal({'categoryId': 'd'})!;
+    expect(film.kind, 'catchup');
+    expect(film.minutes, 2040);
+    expect(film.units, 19);
+    expect(r.mf583Goal({'categoryId': 'b'})!.units, 19);
+    expect(r.mf583Goal({'categoryId': 'a'})!.minutes, 0);
+    final even = Recommender(st({'mf582System': 'balanced', 'mf582BalanceWindow': 'all'}), now: now).mf583Goal({'categoryId': 'd'})!;
+    expect(even.kind, 'even');
+    expect(even.minutes.round(), 1080);
+    expect(Recommender(st({}), now: now).mf583Goal({'categoryId': 'd'}), isNull);
+    final t = Recommender(st({'mf582System': 'catchup'}), now: now, random: math.Random(3).nextDouble).generateTask(const [])!;
+    expect(asMap(t['mf583Goal'])?['units'], greaterThan(0));
+    expect((t['reasons'] as List).any((x) => '$x'.startsWith('To catch up: ')), isTrue);
+  });
+
+  test('v583: task progress can finish at the system goal; the bar moves with the log', () {
+    const sys = SystemProgress(catchup: true, name: 'Films', units: 19, have: 600, target: 2640, minutes: 2040, draftMinutes: 220);
+    final p = taskProgress(
+      task: {'categoryId': 'd', 'low': 1, 'high': 2},
+      logDraft: {
+        'entries': [
+          {'libraryId': 'x', 'qty': 2}
+        ]
+      },
+      libraryItem: (_) => {'id': 'x', 'categoryId': 'd'},
+      categoryName: 'Films',
+      categoryType: '',
+      unit: 'movies',
+      finish: 'system',
+      system: sys,
+    )!;
+    expect(p.finish, 'system');
+    expect(p.denominator, 19);
+    expect(p.pct.toStringAsFixed(2), (2 / 19 * 100).toStringAsFixed(2));
+    expect(sys.left, 1820);
+    expect(sys.pct, closeTo(820 / 2640, 1e-9));
   });
 }

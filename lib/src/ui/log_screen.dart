@@ -16,7 +16,7 @@ import '../data/app_prefs.dart';
 import '../logic/goal_xp.dart' show GoalXPConfig;
 import '../logic/log_arrange.dart';
 import '../logic/log_draft.dart';
-import '../logic/title_units.dart' show titleUnit;
+import '../logic/title_units.dart' show titleUnit, titleSecondsPerUnit;
 import '../logic/title_parts.dart';
 import '../logic/rec_submit.dart';
 import '../logic/recommend.dart';
@@ -645,6 +645,53 @@ class _LogScreenState extends State<LogScreen> {
       // v565 settings, shared with the website.
       finish: jsStr(asMap(view.state['settings'])?['mf565TaskFinish']),
       over: jsStr(asMap(view.state['settings'])?['mf565TaskOver']),
+      system: _systemProgress(view, task, draft, byId),
+    );
+  }
+
+  // Website v583: the system's goal, cached until History, the system or the
+  // task changes (it reads all of History).
+  String _goalKey = '';
+  Mf583Goal? _goal;
+
+  SystemProgress? _systemProgress(AccountView view, Map<String, dynamic> task, Map<String, dynamic> draft, Map<String, Map<String, dynamic>> byId) {
+    final settings = asMap(view.state['settings']) ?? const <String, dynamic>{};
+    final sessions = asList(view.state['sessions']);
+    final key = [
+      identityHashCode(sessions),
+      sessions.length,
+      jsStr(task['categoryId']),
+      jsStr(task['libraryId']),
+      jsonEncode([settings['mf582System'], settings['mf582BalancedMinutes'], settings['mf582BalanceWindow'], settings['mf582CategoryGroups']]),
+    ].join('|');
+    if (key != _goalKey) {
+      _goalKey = key;
+      _goal = Recommender(view.state, now: DateTime.now().millisecondsSinceEpoch).mf583Goal(task);
+    }
+    final g = _goal;
+    if (g == null) return null;
+    final members = g.members.toSet();
+    final itemized = draft['v369Interface'] == 'itemized';
+    var draftMinutes = 0.0;
+    for (final raw in asList(draft['entries'])) {
+      final e = asMap(raw);
+      final item = e == null ? null : byId[jsStr(e['libraryId'])];
+      if (e == null || item == null || !members.contains(jsStr(item['categoryId']))) continue;
+      var m = jsNum(e['minutes']);
+      if (!(m > 0)) {
+        final qty = itemized ? asList(e['v369Units']).length.toDouble() : jsNum(e['qty']);
+        m = qty * titleSecondsPerUnit(item, view.category(jsStr(item['categoryId'])).raw) / 60;
+      }
+      if (m > 0 && m.isFinite) draftMinutes += m;
+    }
+    return SystemProgress(
+      catchup: g.catchup,
+      name: g.name,
+      units: g.units,
+      have: g.have,
+      target: g.target,
+      minutes: g.minutes,
+      draftMinutes: draftMinutes,
     );
   }
 

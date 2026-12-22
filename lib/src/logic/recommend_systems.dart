@@ -106,7 +106,66 @@ List<Mf582Group> mf582GroupsOf(Map<String, dynamic> settings, List<Map<String, d
   return out;
 }
 
+/// Website v583: the MediaFlow system's own goal for a task — "to catch up"
+/// (catch everything up: reach the most-consumed, all time) or "to even out"
+/// (strictly balanced and linked: reach the average over the balance window).
+class Mf583Goal {
+  Mf583Goal({required this.kind, required this.name, required this.members, required this.have, required this.target, required this.minutes, required this.units});
+  final String kind; // catchup | even
+  final String name;
+  final List<String> members;
+  final double have, target, minutes;
+  final int units;
+  bool get catchup => kind == 'catchup';
+  String get label => catchup ? 'To catch up' : 'To even out';
+  String get verb => catchup ? 'Catching up' : 'Evening out';
+}
+
 extension Mf582Systems on Recommender {
+  /// Website v583 `mf583GoalFor`: null for the current system.
+  Mf583Goal? mf583Goal(Map<String, dynamic>? task) {
+    if (task == null || mf582System == 'current') return null;
+    final catId = jsStr(task['categoryId']);
+    final cat = getCategory(catId);
+    if (jsStr(cat['id']).isEmpty) return null;
+    final scope = [...schedulerCategories()];
+    if (!scope.any((c) => jsStr(c['id']) == jsStr(cat['id']))) scope.add(cat);
+    final units = _mf582Units([for (final c in scope) ScoredCategory(c, 1, const [])]);
+    _Mf582Unit? u;
+    for (final x in units) {
+      if (x.members.contains(jsStr(cat['id']))) u = x;
+    }
+    if (u == null || units.length < 2) return null;
+    final ledger = _mf582Ledger();
+    final totals = [for (final x in units) ledger.sum(x.members)];
+    final have = ledger.sum(u.members);
+    final catchup = mf582System == 'catchup';
+    final target = catchup ? totals.fold<double>(0, math.max) : totals.fold<double>(0, (a, b) => a + b) / totals.length;
+    final minutes = math.max(0.0, target - have);
+    final item = jsTruthy(task['libraryId']) ? _libraryItem(jsStr(task['libraryId'])) : null;
+    final amount = minutes >= 1 ? (mf582BalancedAmount(cat, item, minutes) ?? 0) : 0;
+    return Mf583Goal(
+      kind: catchup ? 'catchup' : 'even',
+      name: u.group?.name ?? jsStr(cat['name']),
+      members: List.of(u.members),
+      have: have,
+      target: target,
+      minutes: minutes,
+      units: amount,
+    );
+  }
+
+  /// The v583 `generateTask` wrapper: the goal goes on the task and its reasons.
+  void mf583AnnotateTask(Map<String, dynamic> task) {
+    final g = mf583Goal(task);
+    if (g == null || g.units <= 0) return;
+    task['mf583Goal'] = {'kind': g.kind, 'units': g.units, 'minutes': jsRound(g.minutes).toInt()};
+    final cat = getCategory(jsStr(task['categoryId']));
+    final unit = unitLabel(jsStr(task['unit']).isEmpty ? jsStr(cat['unit']) : jsStr(task['unit']), g.units);
+    final reasons = asList(task['reasons']).map(jsStr).where((r) => !RegExp(r'^(To catch up|To even out):').hasMatch(r)).take(3).toList();
+    task['reasons'] = [...reasons, '${g.label}: ${g.units} $unit (${mf582Hours(g.minutes)})'];
+  }
+
   String get mf582System {
     final s = jsStr(settings['mf582System']);
     return mf582Systems.contains(s) ? s : 'current';

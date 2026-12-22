@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path_provider/path_provider.dart';
 
@@ -8,6 +9,8 @@ import '../util/js.dart';
 import 'account_ops.dart';
 import 'background_worker.dart';
 import 'records.dart';
+import 'sync_engine.dart' show MergeResult, mergeState;
+import '../logic/stats.dart' show presenceStatsOf;
 
 /// What the app keeps on the device for one account: the last cloud copy it
 /// saw (as stored: the website's compressed form) and the changes not yet
@@ -141,6 +144,35 @@ class FileAccountCache implements AccountCache {
       return cached;
     } catch (_) {
       return CachedAccount();
+    }
+  }
+
+  /// 12.2.0: opening the app. Reads the device copy, decodes it and applies
+  /// the pending changes in ONE background isolate whose result is handed
+  /// over without copying (`Isolate.run` exits with it). Before, the account
+  /// crossed between threads three times (read → screen → worker → screen),
+  /// and the last hand-off alone took 1–2 s on a big Library.
+  Future<({CachedAccount cached, MergeResult? merged})> loadAndMerge(String userId) async {
+    try {
+      final path = (await _file(userId)).path, pendingPath = (await _file(userId, '-pending')).path;
+      final out = await Isolate.run(() {
+        final cached = readCachedAccount(path, pendingPath, userId);
+        if (cached.raw == null) return (cached: cached, merged: null as MergeResult?);
+        try {
+          final m = mergeState(cached.raw, cached.pending, encode: false);
+          m.stats = presenceStatsOf(m.state);
+          return (cached: cached, merged: m as MergeResult?);
+        } catch (_) {
+          return (cached: cached, merged: null as MergeResult?);
+        }
+      }, debugName: 'MediaFlow open');
+      final cached = out.cached;
+      _lastBase = cached.upgraded || cached.raw == null
+          ? null
+          : '${identityHashCode(cached.raw)}|${cached.baseUpdatedAt}|${cached.records?.cursor}|${cached.records?.entries.length}';
+      return out;
+    } catch (_) {
+      return (cached: await load(userId), merged: null);
     }
   }
 
