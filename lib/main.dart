@@ -9,6 +9,7 @@ import 'src/platform/desktop_tray.dart';
 import 'src/platform/diagnostics.dart';
 import 'src/platform/discord_presence.dart';
 import 'src/platform/notifications.dart';
+import 'src/platform/updater.dart';
 import 'src/ui/app.dart';
 import 'src/ui/theme_controller.dart';
 
@@ -31,4 +32,6 @@ Future<void> main(List<String> args) async {
   // Discord Rich Presence (official Social SDK, when this build has it).
   unawaited(DiscordPresence.instance.start());
   runApp(const MediaFlowApp());
+  // 12.1.0: in-app updates (checks GitHub, shows the update popup).
+  unawaited(Updater.instance.startup());
 }

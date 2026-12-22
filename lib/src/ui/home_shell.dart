@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/account_controller.dart';
+import '../platform/updater.dart';
 import '../platform/app_shortcuts.dart';
 import 'account_screen.dart';
 import 'app_nav.dart';
@@ -19,6 +20,7 @@ import 'settings_screen.dart';
 import 'stats_screen.dart';
 import 'theme.dart';
 import 'theme_controller.dart' show CoverBackdrop;
+import 'update_ui.dart';
 import 'title_screen.dart' show TitleEditor;
 import 'widgets.dart';
 
@@ -101,6 +103,7 @@ class _HomeShellState extends State<HomeShell> {
     AppShortcuts.instance.request.removeListener(_onShortcut);
     if (RecoveryScreen.goToPage == _goRecovery) RecoveryScreen.goToPage = null;
     LibraryScreen.showCategory.removeListener(_goLibrary);
+    Updater.instance.removeListener(_onUpdate);
     super.dispose();
   }
 
@@ -131,6 +134,18 @@ class _HomeShellState extends State<HomeShell> {
     RecoveryScreen.goToPage = _goRecovery;
     LibraryScreen.showCategory.addListener(_goLibrary);
     WidgetsBinding.instance.addPostFrameCallback((_) => _onShortcut());
+    // 12.1.0: a newer version shows the update popup.
+    Updater.instance.addListener(_onUpdate);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _onUpdate());
+  }
+
+  void _onUpdate() {
+    final u = Updater.instance;
+    if (!mounted || !u.popupWanted || !widget.account.hasData) return;
+    u.popupShown = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) showUpdatePopup(context);
+    });
   }
 
   int _shortcutSeen = 0;
@@ -157,6 +172,7 @@ class _HomeShellState extends State<HomeShell> {
       listenable: widget.account,
       builder: (context, _) {
         final account = widget.account;
+        if (account.hasData && Updater.instance.popupWanted) _onUpdate();
         final wide = MediaQuery.sizeOf(context).width >= 900;
         final nav = AppNav.of(account.view?.state['settings'] as Map<String, dynamic>?);
         final dock = nav.dock;

@@ -1,7 +1,6 @@
 // Settings: the website's account settings (saved to the account, shared with
 // the website) and this app's own settings (this device only).
 
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -35,6 +34,7 @@ import 'ratings_ui.dart';
 import 'theme.dart';
 import 'offline_covers_ui.dart';
 import 'theme_settings.dart';
+import 'update_ui.dart';
 import 'systems_settings.dart';
 import 'widgets.dart';
 
@@ -761,8 +761,6 @@ class _AppSettings extends StatefulWidget {
 
 class _AppSettingsState extends State<_AppSettings> {
   int? _coverBytes;
-  String? _update;
-  bool _checking = false;
 
   AccountController get account => widget.account;
   AppPrefs get prefs => AppPrefs.instance;
@@ -775,36 +773,6 @@ class _AppSettingsState extends State<_AppSettings> {
     });
   }
 
-  Future<void> _checkUpdate() async {
-    setState(() {
-      _checking = true;
-      _update = null;
-    });
-    String result;
-    try {
-      final client = HttpClient()..connectionTimeout = const Duration(seconds: 8);
-      final req = await client.getUrl(Uri.parse('https://api.github.com/repos/AlexGodly/MediaFlowApp/releases/latest'));
-      req.headers.set(HttpHeaders.acceptHeader, 'application/vnd.github+json');
-      final res = await req.close().timeout(const Duration(seconds: 12));
-      final body = await res.transform(utf8.decoder).join();
-      client.close();
-      final j = jsonDecode(body) as Map;
-      final name = '${j['name'] ?? j['tag_name'] ?? ''}';
-      final tag = '${j['tag_name'] ?? ''}';
-      final newer = isNewerVersion(tag, kAppVersionLabel);
-      result = newer ? 'Newer version available: $name' : 'You have the latest version ($kAppVersionLabel).';
-      if (newer) prefs.set('updateUrl', '${j['html_url'] ?? ''}');
-    } catch (_) {
-      result = 'Could not check for updates (offline?).';
-    }
-    if (mounted) {
-      setState(() {
-        _checking = false;
-        _update = result;
-      });
-    }
-  }
-
   String _bytes(int? b) => b == null ? '…' : b < 1024 * 1024 ? '${(b / 1024).toStringAsFixed(0)} KB' : '${(b / 1024 / 1024).toStringAsFixed(1)} MB';
 
   @override
@@ -813,7 +781,6 @@ class _AppSettingsState extends State<_AppSettings> {
       listenable: Listenable.merge([account, prefs]),
       builder: (context, _) {
         final pending = account.pendingCount;
-        final updateUrl = prefs.get<String>('updateUrl', '');
         final start = prefs.get<String>('startTab', 'log');
         return ListView(padding: const EdgeInsets.fromLTRB(16, 8, 16, 40), children: [
           Text('These settings are for this device only.', style: TextStyle(color: MF.textDim)),
@@ -946,23 +913,8 @@ class _AppSettingsState extends State<_AppSettings> {
             icon: Icons.system_update_rounded,
             title: 'Updates',
             child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text('MediaFlow app $kAppVersionLabel'),
-                subtitle: _update == null ? null : Text(_update!),
-                trailing: _checking
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                    : FilledButton.tonal(onPressed: _checkUpdate, child: const Text('Check')),
-              ),
-              if (updateUrl.isNotEmpty && _update != null && _update!.startsWith('Newer'))
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
-                    onPressed: () => launchUrl(Uri.parse(updateUrl), mode: LaunchMode.externalApplication),
-                    icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                    label: const Text('Open the download page'),
-                  ),
-                ),
+              // 12.1.0: in-app updates.
+              const UpdateSettings(),
               TextButton(
                 onPressed: () => launchUrl(Uri.parse(kWebsiteUrl), mode: LaunchMode.externalApplication),
                 child: const Text('Open the MediaFlow website'),
