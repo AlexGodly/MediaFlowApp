@@ -13,6 +13,7 @@ import '../logic/title_units.dart';
 import '../state/models.dart';
 import '../util/js.dart';
 import 'amount_adder.dart';
+import 'log_sheet.dart' show showLogSheet;
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -260,7 +261,18 @@ class _TitleLogCardState extends State<TitleLogCard> {
               style: TextStyle(color: MF.textDim, fontSize: 12)),
         ),
         if (_error != null) Padding(padding: const EdgeInsets.only(top: 6), child: Text(_error!, style: const TextStyle(color: MF.bad))),
-        const SizedBox(height: 10),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            icon: const Icon(Icons.open_in_new_rounded, size: 16),
+            label: const Text('Full log form'),
+            onPressed: () {
+              final navigator = Navigator.of(context);
+              navigator.pop();
+              showLogSheet(navigator.context, widget.account, libraryId: widget.title.id);
+            },
+          ),
+        ),
         Row(children: [
           Expanded(
             child: OutlinedButton.icon(
