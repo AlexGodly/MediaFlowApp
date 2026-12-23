@@ -218,7 +218,9 @@ jobs:
   ios:
     name: iOS app (unsigned)
     needs: test
-    runs-on: macos-15
+    # 12.2.0: Intel Mac runners — GitHub's Apple-silicon Macs were so short
+    # that the iOS build was cancelled over and over before it could start.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

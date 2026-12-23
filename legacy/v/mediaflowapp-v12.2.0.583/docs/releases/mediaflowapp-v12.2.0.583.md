@@ -18,3 +18,11 @@ The task progress card in Logging shows how far the system has to go, for exampl
 
 ## A clearer amount on a title's page
 The amount in a title's Log panel has its own space: − and + on the sides, and the number large in the middle with the unit under it. Any unit name fits ("episodes", "chapters", "sessions", …) and is never split across lines. You can tap the number to type any amount; long numbers shrink to fit. The quick adder now has its own line underneath.
+
+## Also in this release
+Everything from 12.1.0.582, which never published because GitHub had no free Apple-silicon Macs for its iOS build:
+- **In-app updates:** a popup when a new version is out. Android installs it, Windows installs it silently and reopens, a Linux AppImage replaces itself, and Mac downloads and opens the .dmg. Settings → Updates covers checking, the popup, automatic updates and how often to check.
+- **Roomier add-title and add-collection pickers:** the tools sit behind a Tools button.
+- **One MediaFlow System card in Settings.**
+
+The iOS build now runs on GitHub's Intel Macs so it doesn't get stuck again.
