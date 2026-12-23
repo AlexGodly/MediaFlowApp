@@ -273,7 +273,9 @@ jobs:
   macos:
     name: Mac app (unsigned)
     needs: test
-    runs-on: macos-15
+    # 12.2.0: Intel Mac runners (see iOS). Flutter's release build is still
+    # universal, so it runs natively on Apple-silicon Macs.
+    runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4

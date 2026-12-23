@@ -25,4 +25,4 @@ Everything from 12.1.0.582, which never published because GitHub had no free App
 - **Roomier add-title and add-collection pickers:** the tools sit behind a Tools button.
 - **One MediaFlow System card in Settings.**
 
-The iOS build now runs on GitHub's Intel Macs so it doesn't get stuck again.
+The iOS and Mac builds now run on GitHub's Intel Macs so they don't get stuck again. The Mac app still runs natively on Apple-silicon Macs.
