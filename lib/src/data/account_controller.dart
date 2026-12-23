@@ -152,11 +152,15 @@ class AccountController extends ChangeNotifier {
   List<AccountOp> get pendingOps => List.unmodifiable(_pending);
 
   Future<void> start() async {
-    final cached = await cache.load(userId);
+    // 12.2.0: on this device's files, read + decode + merge in one isolate
+    // that hands the result over without copying (opens much faster).
+    final c = cache;
+    final fast = c is FileAccountCache ? await c.loadAndMerge(userId) : null;
+    final cached = fast?.cached ?? await cache.load(userId);
     if (cached.raw != null) {
       try {
         // Decoded and brought up to date in the background.
-        final merged = await mergeInBackground(_bg, cached.raw, cached.pending, encode: false);
+        final merged = fast?.merged ?? await mergeInBackground(_bg, cached.raw, cached.pending, encode: false);
         presenceStats = merged.stats ?? presenceStats;
         _baseRaw = cached.raw;
         _baseUpdatedAt = cached.baseUpdatedAt;
