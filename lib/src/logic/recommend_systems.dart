@@ -71,10 +71,24 @@ const mf582SystemHelp = {
   'catchup': 'Everything catches up to what you have consumed the most (all time). Anything behind can come next, with the right amount to close the gap; what you keep watching raises the bar.',
 };
 
+/// "45 min", "2 h 30 min", and from 10 hours whole hours with thousands
+/// separators ("2,779 h") — website v584 `mf582Hours`.
 String mf582Hours(double min) {
   final total = jsRound(min).toInt();
   final h = total ~/ 60, m = total % 60;
+  if (h >= 10) return '${mf584Group(jsRound(min / 60).toInt())} h';
   return h > 0 ? '$h h${m > 0 ? ' $m min' : ''}' : '$m min';
+}
+
+/// 12345 → "12,345".
+String mf584Group(int n) {
+  final s = n.abs().toString();
+  final b = StringBuffer(n < 0 ? '-' : '');
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
+    b.write(s[i]);
+  }
+  return b.toString();
 }
 
 /// The groups as saved (valid, enabled, each category in one group, 2+ each).

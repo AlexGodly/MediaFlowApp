@@ -15,7 +15,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 
 import '../data/app_prefs.dart';
+import '../logic/recommend.dart' show mf582Hours, mf584Group;
 import '../logic/task_progress.dart';
+import '../state/models.dart' show unitLabel;
 import 'theme.dart';
 import 'widgets.dart';
 
@@ -141,7 +143,7 @@ class _TaskProgressCardState extends State<TaskProgressCard> with TickerProvider
         button: true,
         label: 'Task progress ${p.pct.round()} percent. Expand',
         child: Material(
-          color: MF.surface.withValues(alpha: 0.94),
+          color: MF.surface, // 12.2.1: opaque, the list behind showed through
           elevation: 6,
           shape: StadiumBorder(side: BorderSide(color: tint.withValues(alpha: 0.55))),
           clipBehavior: Clip.antiAlias,
@@ -242,8 +244,7 @@ class _TaskProgressCardState extends State<TaskProgressCard> with TickerProvider
               Expanded(child: Text(p.status, style: TextStyle(color: tint, fontWeight: FontWeight.w800, fontSize: 13))),
               Flexible(
                 child: Text(
-                    'GOAL ${p.low}${p.high == p.low ? '' : '–${p.high}'}'
-                    '${p.system != null && p.system!.units > 0 ? ' · ${p.system!.tag} ${p.system!.units}' : ''}',
+                    'GOAL ${p.low}${p.high == p.low ? '' : '–${p.high}'}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: MF.textDim, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.6)),
@@ -251,7 +252,7 @@ class _TaskProgressCardState extends State<TaskProgressCard> with TickerProvider
             ]),
           ),
           // Website v583: the MediaFlow system's bar, moving as titles are added.
-          if (p.system != null) _SystemBar(s: p.system!, tint: tint),
+          if (p.system != null) _SystemBar(s: p.system!, tint: tint, unit: p.unit),
         ]),
       ),
     ]);
@@ -272,7 +273,7 @@ class _TaskProgressCardState extends State<TaskProgressCard> with TickerProvider
             ],
           ),
           child: Material(
-            color: MF.surface.withValues(alpha: 0.94),
+            color: MF.surface, // 12.2.1: opaque, the list behind showed through
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(21),
               side: BorderSide(color: Color.lerp(MF.border, tint, 0.4)!),
@@ -555,14 +556,12 @@ class _AmbientPainter extends CustomPainter {
 
 /// Website v583 `.mf583-sys`: "Catching up Shows · 12 h 30 min left".
 class _SystemBar extends StatelessWidget {
-  const _SystemBar({required this.s, required this.tint});
+  const _SystemBar({required this.s, required this.tint, required this.unit});
   final SystemProgress s;
   final Color tint;
+  final String unit;
 
-  static String _h(double min) {
-    final t = min.round(), h = t ~/ 60, m = t % 60;
-    return h > 0 ? '$h h${m > 0 ? ' $m min' : ''}' : '$m min';
-  }
+  static String _h(double min) => mf582Hours(min);
 
   @override
   Widget build(BuildContext context) {
@@ -575,6 +574,16 @@ class _SystemBar extends StatelessWidget {
       padding: const EdgeInsets.only(top: 8, right: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Text(text, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: MF.textDim, fontSize: 12, fontWeight: FontWeight.w600)),
+        // 12.2.1: the system's amount on its own line (it was cut off on the
+        // GOAL line), with thousands separators.
+        if (s.units > 0 && s.left >= 1)
+          Padding(
+            padding: const EdgeInsets.only(top: 2),
+            child: Text('${s.tag} ${mf584Group(s.units)} ${unitLabel(unit, s.units)}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: tint, fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 0.6)),
+          ),
         const SizedBox(height: 4),
         ClipRRect(
           borderRadius: BorderRadius.circular(99),
