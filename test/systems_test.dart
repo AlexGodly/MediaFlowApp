@@ -162,4 +162,11 @@ void main() {
     expect(sys.left, 1820);
     expect(sys.pct, closeTo(820 / 2640, 1e-9));
   });
+
+  test('12.2.1: hours read short; long ones as whole hours with separators', () {
+    expect(mf582Hours(45), '45 min');
+    expect(mf582Hours(150), '2 h 30 min');
+    expect(mf582Hours(166737), '2,779 h');
+    expect(mf584Group(11116), '11,116');
+  });
 }
