@@ -151,7 +151,7 @@ class _LogScreenState extends State<LogScreen> {
     return jsonEncode([
       for (final k in const [
         'v405ShowFloatingTaskProgress', 'mf565TaskFinish', 'mf565TaskOver', 'mf582System', 'mf582BalancedMinutes',
-        'mf582BalanceWindow', 'mf582CategoryGroups', 'mf582CatchupMaxMinutes', 'v480CategoryClasses',
+        'mf582BalanceWindow', 'mf582CategoryGroups', 'mf582CatchupMaxMinutes', 'v480CategoryClasses', 'mf587Since',
       ])
         st[k],
       asList(view.state['sessions']).length,
@@ -684,7 +684,7 @@ class _LogScreenState extends State<LogScreen> {
       sessions.length,
       jsStr(task['categoryId']),
       jsStr(task['libraryId']),
-      jsonEncode([settings['mf582System'], settings['mf582BalancedMinutes'], settings['mf582BalanceWindow'], settings['mf582CategoryGroups']]),
+      jsonEncode([settings['mf582System'], settings['mf582BalancedMinutes'], settings['mf582BalanceWindow'], settings['mf582CategoryGroups'], settings['mf587Since']]),
       // 12.2.2: category and title settings change the goal too (minutes per
       // unit, runtime, which categories MediaFlow uses).
       jsonEncode(view.state['categories']),
