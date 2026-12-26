@@ -216,19 +216,53 @@ extension Mf582Systems on Recommender {
     return n == null || n.isNaN || n <= 0 ? 120 : jsRound(n).clamp(15, 600).toInt();
   }
 
-  int get mf582WindowDays {
-    if (mf582System == 'catchup') return 0;
-    final w = settings['mf582BalanceWindow'] == null ? '30' : jsStr(settings['mf582BalanceWindow']);
-    return w == 'all' ? 0 : (w == '7' ? 7 : 30);
+  /// Website v587: each system can count from a date (settings.mf587Since:
+  /// current, balanced — shared by the linked systems — and catchup).
+  String get mf587Group => mf582System == 'current' ? 'current' : (mf582System == 'catchup' ? 'catchup' : 'balanced');
+  String mf587Since([String? group]) {
+    final d = jsStr(asMap(settings['mf587Since'])?[group ?? mf587Group]);
+    return RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(d) ? d : '';
   }
+
+  static int mf587DateMs(String d) {
+    final p = d.split('-').map(int.parse).toList();
+    return DateTime(p[0], p[1], p[2]).millisecondsSinceEpoch;
+  }
+
+  static String mf587DateLabel(String d) {
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    final p = d.split('-').map(int.parse).toList();
+    return '${p[2]} ${months[p[1] - 1]} ${p[0]}';
+  }
+
+  String get _mf582Window => settings['mf582BalanceWindow'] == null ? '30' : jsStr(settings['mf582BalanceWindow']);
+
+  /// The first moment that counts (0 = all time).
+  int get mf587Cutoff {
+    final g = mf587Group, d = mf587Since(g);
+    if (g == 'balanced') {
+      final w = _mf582Window;
+      if (w == 'since') return d.isNotEmpty ? mf587DateMs(d) : 0;
+      if (w == 'all') return 0;
+      return now - (w == '7' ? 7 : 30) * 86400000;
+    }
+    return d.isNotEmpty ? mf587DateMs(d) : 0;
+  }
+
+  String get mf587WindowText {
+    final g = mf587Group, d = mf587Since(g);
+    if (g == 'balanced' && (_mf582Window == '7' || _mf582Window == '30')) return 'in the last $_mf582Window days';
+    if ((g != 'balanced' || _mf582Window == 'since') && d.isNotEmpty) return 'since ${mf587DateLabel(d)}';
+    return 'in total';
+  }
+
 
   List<Mf582Group> get mf582Groups => mf582GroupsOf(settings, categories);
 
   bool get mf582Active => mf582System != 'current' || mf582Groups.isNotEmpty;
 
   _Mf582Ledger _mf582Ledger() {
-    final days = mf582WindowDays;
-    final cut = days > 0 ? now - days * 86400000 : 0;
+    final cut = mf587Cutoff;
     final minutes = <String, double>{}, last = <String, double>{};
     for (final s in consumptionSessions()) {
       final id = jsStr(s['categoryId']);
@@ -317,9 +351,8 @@ extension Mf582Systems on Recommender {
     final unit = _mf582Behind<_Mf582Unit>(pool, ledger, (u) => u.members);
     final row = _mf582Behind<ScoredCategory>(unit.rows, ledger, (r) => [r.id]);
     final mins = jsRound(ledger.sum(unit.members)).toInt();
-    final days = mf582WindowDays;
     final reasons = <({String t, double w})>[
-      (t: 'Strictly balanced: furthest behind ($mins min ${days > 0 ? 'in the last $days days' : 'in total'})', w: 0),
+      (t: 'Strictly balanced: furthest behind ($mins min $mf587WindowText)', w: 0),
       if (className.isNotEmpty) (t: 'Class $className is furthest behind', w: 0),
       if (unit.group != null) (t: 'Counts as one with ${unit.group!.name}', w: 0),
     ];

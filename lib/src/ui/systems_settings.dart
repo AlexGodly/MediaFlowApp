@@ -72,6 +72,49 @@ class _SystemsEditorState extends State<SystemsEditor> {
         },
       );
 
+  bool _pickOpen = false;
+
+  Widget _since(BuildContext context, Recommender r) {
+    final group = r.mf587Group;
+    final date = r.mf587Since(group);
+    Future<void> pick() async {
+      final now = DateTime.now();
+      final first = date.isEmpty ? now.subtract(const Duration(days: 30)) : DateTime.fromMillisecondsSinceEpoch(Mf582Systems.mf587DateMs(date));
+      final d = await showDatePicker(context: context, firstDate: DateTime(2000), lastDate: now, initialDate: first);
+      if (d == null) return;
+      final map = Map<String, dynamic>.of(asMap(_settings['mf587Since']) ?? const {});
+      map[group] = '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+      await _set('mf587Since', map);
+      if (mounted) setState(() => _pickOpen = false);
+    }
+
+    Future<void> clear() async {
+      final map = Map<String, dynamic>.of(asMap(_settings['mf587Since']) ?? const {})..remove(group);
+      await _set('mf587Since', map);
+      if (mounted) setState(() => _pickOpen = false);
+    }
+
+    final balanced = group == 'balanced';
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Wrap(spacing: 10, runSpacing: 8, crossAxisAlignment: WrapCrossAlignment.center, children: [
+        if (!balanced)
+          SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: const [ButtonSegment(value: false, label: Text('All time')), ButtonSegment(value: true, label: Text('From a date'))],
+            selected: {date.isNotEmpty || _pickOpen},
+            onSelectionChanged: (v) => v.first ? (date.isEmpty ? pick() : null) : clear(),
+          ),
+        if (balanced || date.isNotEmpty)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.event_rounded, size: 18),
+            label: Text(date.isEmpty ? 'Pick a start date' : 'From ${Mf582Systems.mf587DateLabel(date)}'),
+            onPressed: pick,
+          ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final r = _r;
@@ -141,12 +184,13 @@ class _SystemsEditorState extends State<SystemsEditor> {
           Expanded(
             child: DropdownButtonFormField<String>(
               key: ValueKey('w$window'),
-              initialValue: ['7', '30', 'all'].contains(window) ? window : '30',
+              initialValue: ['7', '30', 'all', 'since'].contains(window) ? window : '30',
               decoration: const InputDecoration(labelText: 'Balance over'),
               items: const [
                 DropdownMenuItem(value: '7', child: Text('Last 7 days')),
                 DropdownMenuItem(value: '30', child: Text('Last 30 days')),
                 DropdownMenuItem(value: 'all', child: Text('All time')),
+                DropdownMenuItem(value: 'since', child: Text('From a date')),
               ],
               onChanged: (v) {
                 if (v != null) _set('mf582BalanceWindow', v);
@@ -154,6 +198,8 @@ class _SystemsEditorState extends State<SystemsEditor> {
             ),
           ),
         ]),
+      // Website v587: every system can count from a date you pick.
+      if (sys == 'current' || sys == 'catchup' || window == 'since') _since(context, r),
       const Divider(height: 28),
       const Text('Categories that count as one', style: TextStyle(fontWeight: FontWeight.w800)),
       Text('Two or more categories share one turn and are balanced together. Works with every system and with Category Classes.',

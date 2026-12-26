@@ -63,7 +63,7 @@ const _balanceWindows = [(days: 3, weight: .35, min: 60), (days: 7, weight: .25,
 /// What the scheduler reads from History, gathered in one pass (same order and
 /// the same arithmetic as reading it per category).
 class _HistoryIndex {
-  _HistoryIndex(this.source, int now) : length = source.length {
+  _HistoryIndex(this.source, int now, [this.cut = 0]) : length = source.length {
     for (final raw in source) {
       final s = asMap(raw);
       if (s == null) continue;
@@ -71,7 +71,9 @@ class _HistoryIndex {
       final cid = jsStr(s['categoryId']);
       final best = lastByCategory[cid];
       if (best == null || jsNum(s['timestamp']) > jsNum(best['timestamp'])) lastByCategory[cid] = s;
-      if (s['status'] != 'skipped' && (jsNum(s['minutes']) > 0 || jsNum(s['actualAmount']) > 0)) consumption.add(s);
+      if (s['status'] != 'skipped' && (jsNum(s['minutes']) > 0 || jsNum(s['actualAmount']) > 0) && (cut == 0 || jsNum(s['timestamp']) >= cut)) {
+        consumption.add(s);
+      }
     }
     for (final win in _balanceWindows) {
       var total = 0.0;
@@ -90,6 +92,9 @@ class _HistoryIndex {
 
   final List<dynamic> source;
   final int length;
+
+  /// Website v587: the current system counts History from its start date.
+  final int cut;
   final List<Map<String, dynamic>> sessions = [];
   final List<Map<String, dynamic>> consumption = [];
   final Map<String, Map<String, dynamic>> lastByCategory = {};
@@ -120,8 +125,9 @@ class Recommender {
   _HistoryIndex get _history {
     final list = asList(state['sessions']);
     final cached = _historyIndex;
-    if (cached != null && identical(cached.source, list) && cached.length == list.length) return cached;
-    return _historyIndex = _HistoryIndex(list, now);
+    final cut = mf582System == 'current' && mf587Since('current').isNotEmpty ? Mf582Systems.mf587DateMs(mf587Since('current')) : 0;
+    if (cached != null && identical(cached.source, list) && cached.length == list.length && cached.cut == cut) return cached;
+    return _historyIndex = _HistoryIndex(list, now, cut);
   }
 
   double _st(String key) {

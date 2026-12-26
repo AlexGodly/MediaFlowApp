@@ -183,4 +183,29 @@ void main() {
     final even = Mf583Goal(kind: 'even', name: 'Films', members: ['d'], have: 600, target: 1680, minutes: 1080, units: 10, totals: g.totals);
     expect(Mf582Systems.mf586Live(even, {'d': 300}).target, 1780, reason: 'average of 2640, 1800, 900');
   });
+
+  test('v587: every system counts from a start date', () {
+    final day = 86400000;
+    final sessions = [log('d', 5000, 400), log('a', 300, 10), log('b', 100, 12), log('d', 50, 15)];
+    final dt = DateTime.fromMillisecondsSinceEpoch(now - 100 * day);
+    final iso = '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
+    Map<String, dynamic> st(Map<String, dynamic> settings) {
+      final s = state(settings, sessions);
+      (s['categories'] as List).removeWhere((c) => (c as Map)['id'] == 'c');
+      return s;
+    }
+
+    expect(Recommender(st({'mf582System': 'catchup'}), now: now).mf583Goal({'categoryId': 'a'})!.minutes, 4750);
+    final since = Recommender(st({'mf582System': 'catchup', 'mf587Since': {'catchup': iso}}), now: now);
+    expect(since.mf583Goal({'categoryId': 'a'})!.minutes, 0);
+    expect(since.mf587WindowText, startsWith('since '));
+    final bal = Recommender(st({'mf582System': 'balanced', 'mf582BalanceWindow': 'since', 'mf587Since': {'balanced': iso}}), now: now,
+            random: math.Random(1).nextDouble)
+        .generateTask(const [])!;
+    expect(bal['categoryId'], 'd');
+    expect((bal['reasons'] as List).any((x) => '$x'.contains('since ')), isTrue);
+    expect(Recommender(st({'mf587Since': {'current': iso}}), now: now).consumptionSessions().length, 3);
+    expect(Recommender(st({}), now: now).consumptionSessions().length, 4);
+    expect(Mf582Systems.mf587DateLabel('2026-09-16'), '16 Sep 2026');
+  });
 }
