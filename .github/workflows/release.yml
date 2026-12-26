@@ -13,8 +13,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  APP_VERSION: 12.2.1.584
-  TAG: mediaflowapp-v12.2.1.584
+  APP_VERSION: 12.2.2.586
+  TAG: mediaflowapp-v12.2.2.586
 
 jobs:
   archive-check:
@@ -33,7 +33,7 @@ jobs:
     uses: ./.github/workflows/build.yml
     secrets: inherit
     with:
-      app_version: 12.2.1.584
+      app_version: 12.2.2.586
 
   release:
     name: Publish GitHub release

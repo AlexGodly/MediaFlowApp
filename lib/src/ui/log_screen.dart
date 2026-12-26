@@ -134,7 +134,29 @@ class _LogScreenState extends State<LogScreen> {
 
   void _onAccount() {
     if (!mounted) return;
-    if (_adopt()) setState(() {});
+    final adopted = _adopt();
+    // 12.2.2: the floating task progress follows settings (Task progress
+    // finishes at, the MediaFlow system, categories…) and new logs at once.
+    final card = _cardKey();
+    final changed = card != _lastCardKey;
+    _lastCardKey = card;
+    if (adopted || (changed && _task != null)) setState(() {});
+  }
+
+  String _lastCardKey = '';
+  String _cardKey() {
+    final view = account.view;
+    if (view == null) return '';
+    final st = asMap(view.state['settings']) ?? const <String, dynamic>{};
+    return jsonEncode([
+      for (final k in const [
+        'v405ShowFloatingTaskProgress', 'mf565TaskFinish', 'mf565TaskOver', 'mf582System', 'mf582BalancedMinutes',
+        'mf582BalanceWindow', 'mf582CategoryGroups', 'mf582CatchupMaxMinutes', 'v480CategoryClasses',
+      ])
+        st[k],
+      asList(view.state['sessions']).length,
+      view.state['categories'],
+    ]);
   }
 
   /// Takes a newer draft (or a closed form) from the account — e.g. one
@@ -663,6 +685,11 @@ class _LogScreenState extends State<LogScreen> {
       jsStr(task['categoryId']),
       jsStr(task['libraryId']),
       jsonEncode([settings['mf582System'], settings['mf582BalancedMinutes'], settings['mf582BalanceWindow'], settings['mf582CategoryGroups']]),
+      // 12.2.2: category and title settings change the goal too (minutes per
+      // unit, runtime, which categories MediaFlow uses).
+      jsonEncode(view.state['categories']),
+      jsonEncode(byId[jsStr(task['libraryId'])]?['mf565SecondsPerUnit']),
+      jsonEncode(byId[jsStr(task['libraryId'])]?['mf565Unit']),
     ].join('|');
     if (key != _goalKey) {
       _goalKey = key;
@@ -670,28 +697,30 @@ class _LogScreenState extends State<LogScreen> {
     }
     final g = _goal;
     if (g == null) return null;
-    final members = g.members.toSet();
+    // 12.2.2: every title in the open log counts, by category — logging your
+    // most-consumed category raises the bar, logging this one closes the gap.
     final itemized = draft['v369Interface'] == 'itemized';
-    var draftMinutes = 0.0;
+    final byCategory = <String, double>{};
     for (final raw in asList(draft['entries'])) {
       final e = asMap(raw);
       final item = e == null ? null : byId[jsStr(e['libraryId'])];
-      if (e == null || item == null || !members.contains(jsStr(item['categoryId']))) continue;
+      if (e == null || item == null) continue;
       var m = jsNum(e['minutes']);
       if (!(m > 0)) {
         final qty = itemized ? asList(e['v369Units']).length.toDouble() : jsNum(e['qty']);
         m = qty * titleSecondsPerUnit(item, view.category(jsStr(item['categoryId'])).raw) / 60;
       }
-      if (m > 0 && m.isFinite) draftMinutes += m;
+      if (m > 0 && m.isFinite) byCategory[jsStr(item['categoryId'])] = (byCategory[jsStr(item['categoryId'])] ?? 0) + m;
     }
+    final live = Mf582Systems.mf586Live(g, byCategory);
     return SystemProgress(
       catchup: g.catchup,
       name: g.name,
       units: g.units,
-      have: g.have,
-      target: g.target,
+      have: live.have,
+      target: live.target,
       minutes: g.minutes,
-      draftMinutes: draftMinutes,
+      draftMinutes: live.own,
     );
   }
 

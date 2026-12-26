@@ -124,7 +124,11 @@ List<Mf582Group> mf582GroupsOf(Map<String, dynamic> settings, List<Map<String, d
 /// (catch everything up: reach the most-consumed, all time) or "to even out"
 /// (strictly balanced and linked: reach the average over the balance window).
 class Mf583Goal {
-  Mf583Goal({required this.kind, required this.name, required this.members, required this.have, required this.target, required this.minutes, required this.units});
+  Mf583Goal({required this.kind, required this.name, required this.members, required this.have, required this.target, required this.minutes, required this.units, this.totals = const []});
+
+  /// Website v586: every unit's members and minutes, so the live bar can add
+  /// what is in the open log to all of them (your most-consumed included).
+  final List<({List<String> members, double total})> totals;
   final String kind; // catchup | even
   final String name;
   final List<String> members;
@@ -166,7 +170,19 @@ extension Mf582Systems on Recommender {
       target: target,
       minutes: minutes,
       units: amount,
+      totals: [for (var i = 0; i < units.length; i++) (members: List.of(units[i].members), total: totals[i])],
     );
+  }
+
+  /// Website v586: the goal with the open log's minutes (by category) added
+  /// to every unit — what the bar shows while you log, before you save.
+  static ({double have, double target, double own}) mf586Live(Mf583Goal g, Map<String, double> draftByCategory) {
+    double add(List<String> ids) => ids.fold(0.0, (a, id) => a + (draftByCategory[id] ?? 0));
+    final own = add(g.members);
+    if (g.totals.isEmpty) return (have: g.have + own, target: g.target, own: own);
+    final live = [for (final u in g.totals) u.total + add(u.members)];
+    final target = g.catchup ? live.fold<double>(0, math.max) : live.fold<double>(0, (a, b) => a + b) / live.length;
+    return (have: g.have + own, target: target, own: own);
   }
 
   /// The v583 `generateTask` wrapper: the goal goes on the task and its reasons.

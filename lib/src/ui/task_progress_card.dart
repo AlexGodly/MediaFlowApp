@@ -569,7 +569,7 @@ class _SystemBar extends StatelessWidget {
         ? '${s.name} is even ✓'
         : s.left < 1
             ? '${s.name}: caught up with this log ✓'
-            : '${s.verb} ${s.name} · ${_h(s.left)} left${s.draftMinutes >= 1 ? ' (−${_h(s.draftMinutes)} in this log)' : ''}';
+            : '${s.verb} ${s.name} · ${_h(s.left)} left · ${s.percent}%${s.draftMinutes >= 1 ? ' (−${_h(s.draftMinutes)} in this log)' : ''}';
     return Padding(
       padding: const EdgeInsets.only(top: 8, right: 10),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
