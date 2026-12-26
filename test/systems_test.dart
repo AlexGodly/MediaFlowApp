@@ -141,7 +141,7 @@ void main() {
   });
 
   test('v583: task progress can finish at the system goal; the bar moves with the log', () {
-    const sys = SystemProgress(catchup: true, name: 'Films', units: 19, have: 600, target: 2640, minutes: 2040, draftMinutes: 220);
+    const sys = SystemProgress(catchup: true, name: 'Films', units: 19, have: 820, target: 2640, minutes: 2040, draftMinutes: 220);
     final p = taskProgress(
       task: {'categoryId': 'd', 'low': 1, 'high': 2},
       logDraft: {
@@ -168,5 +168,19 @@ void main() {
     expect(mf582Hours(150), '2 h 30 min');
     expect(mf582Hours(166737), '2,779 h');
     expect(mf584Group(11116), '11,116');
+  });
+
+  test('12.2.2: the live bar adds the whole open log — the leader too', () {
+    final g = Mf583Goal(kind: 'catchup', name: 'Films', members: ['d'], have: 600, target: 2640, minutes: 2040, units: 19, totals: [
+      (members: ['a'], total: 2640),
+      (members: ['b'], total: 1800),
+      (members: ['d'], total: 600),
+    ]);
+    final films = Mf582Systems.mf586Live(g, {'d': 220});
+    expect([films.have, films.target, films.own], [820, 2640, 220]);
+    final leader = Mf582Systems.mf586Live(g, {'a': 60, 'd': 30});
+    expect([leader.have, leader.target], [630, 2700], reason: 'logging the leader raises the bar');
+    final even = Mf583Goal(kind: 'even', name: 'Films', members: ['d'], have: 600, target: 1680, minutes: 1080, units: 10, totals: g.totals);
+    expect(Mf582Systems.mf586Live(even, {'d': 300}).target, 1780, reason: 'average of 2640, 1800, 900');
   });
 }

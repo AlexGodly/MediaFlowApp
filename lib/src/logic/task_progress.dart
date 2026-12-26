@@ -60,10 +60,17 @@ class SystemProgress {
 
   /// The goal in the task's unit (the third tier, next to minimum and maximum).
   final int units;
+  /// [have] and [target] include the open log (website v586: what you add
+  /// to any category moves them, your most-consumed one included);
+  /// [draftMinutes] is the open log's share for this category; [minutes] the
+  /// gap before this log.
   final double have, target, minutes, draftMinutes;
-  double get left => math.max(0, minutes - draftMinutes);
-  double get pct => target > 0 ? math.min(1.0, (have + draftMinutes) / target) : 1.0;
-  double get basePct => target > 0 ? math.min(1.0, have / target) : 1.0;
+  double get left => math.max(0, target - have);
+  double get pct => target > 0 ? math.min(1.0, have / target) : 1.0;
+  double get basePct => target > 0 ? math.min(1.0, math.max(0, have - draftMinutes) / target) : 1.0;
+
+  /// How far along, as a whole percent ("72% caught up").
+  int get percent => (pct * 100).floor();
   String get tag => catchup ? 'CATCH UP' : 'EVEN OUT';
   String get verb => catchup ? 'Catching up' : 'Evening out';
 }
